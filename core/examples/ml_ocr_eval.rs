@@ -91,7 +91,7 @@ fn main() -> Result<()> {
     let doc_lang = |text: &str| -> String { Langs::decisive(text).unwrap_or_else(Langs::all).label() };
 
     if !no_gocr {
-        let gocr = open_gocr(&model_dir("gocr"), res.clone(), 512, Strategy::Speculative { early_exit: Some(EARLY_EXIT) })?;
+        let gocr = open_gocr(&model_dir("GravityOCR-KO"), res.clone(), 512, Strategy::Speculative { early_exit: Some(EARLY_EXIT) })?;
         let inputs: Vec<GocrInput> = images.iter().map(|im| Ok(GocrInput { image: gocr_prepare(im, 14, 2)?, prompt: TEXT_PROMPT.to_string() })).collect::<Result<_>>()?;
         let t = Instant::now();
         let mut total = 0usize;

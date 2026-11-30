@@ -1071,13 +1071,13 @@ pub fn ensure(models_dir: &Path, device: &Device, log: &mut dyn FnMut(&str)) -> 
     if !wanted(device) || pinned {
         return Ok(());
     }
-    for model in ["gocr", "zoro"] {
+    for model in ["GravityOCR-KO", "zoro"] {
         let plan_name = default_plan(model);
         let dir = models_dir.join(model);
         if plan_name == "q8" || !dir.join("active.json").exists() || current(&dir, plan_name) {
             continue;
         }
-        let plan = if model == "gocr" { gocr_plan(plan_name) } else { zoro_plan(plan_name) }.ok_or_else(|| anyhow!("모르는 배분 {plan_name}"))?;
+        let plan = if model == "zoro" { zoro_plan(plan_name) } else { gocr_plan(plan_name) }.ok_or_else(|| anyhow!("모르는 배분 {plan_name}"))?;
         let family = Family::of(model).ok_or_else(|| anyhow!("모르는 모델 {model}"))?;
         if needs_original(&dir, model, &plan)? && Original::find(&dir, family).is_none() {
             log(&format!("[피라미드] {model} {plan_name}: 원본 BF16 ({}/) 이 없어 만들지 않습니다 (q8 그대로)", super::original::DIR));

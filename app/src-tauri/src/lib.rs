@@ -311,12 +311,18 @@ fn search_model_changed(app: &AppHandle, name: &str) {
     }
 }
 
-/// 모델 하나를 그 모델의 가져올 곳에서 가져옵니다 (zoro · gocr · siglip2 ← zoro-gravity, embed ← logis-center, stanza ← 변환본 폴더).
+/// 모델 하나를 그 모델의 가져올 곳에서 가져옵니다 (zoro · GravityOCR-KO ← zoro-gravity, embed ← logis-center, stanza ← 변환본 폴더).
 #[tauri::command(async)]
 fn import_model(window: Window, app: AppHandle, model_name: String) -> Result<String, String> {
     console_only(&window)?;
     let model = entry(&model_name).ok_or_else(|| format!("모르는 모델입니다: {model_name}"))?;
     let r = import_auto(model.name).map_err(|e| format!("{e:#}"))?;
+    if matches!(model.name, "zoro" | "GravityOCR-KO") {
+        let dir = models_dir().join(model.name);
+        if !blueprint_models::runtime_ready(&dir, model) {
+            blueprint_core::ai::prepare::prepare_model(&dir, model.name, &mut |_, _, _| {}).map_err(|e| format!("{e:#}"))?;
+        }
+    }
     let _ = app.emit_to(CONSOLE, "download_complete", json!({ "model": model.name }));
     notify_field(&app);
     search_model_changed(&app, model.name);
@@ -330,7 +336,17 @@ fn ensure_models(window: Window, app: AppHandle) -> Result<(), String> {
     let mut search_changed = false;
     for s in status().iter().filter(|s| s.importable) {
         match import_auto(s.entry.name) {
-            Ok(_) => search_changed |= matches!(s.entry.name, "embed" | "stanza"),
+            Ok(_) => {
+                search_changed |= matches!(s.entry.name, "embed" | "stanza");
+                if matches!(s.entry.name, "zoro" | "GravityOCR-KO") {
+                    let dir = models_dir().join(s.entry.name);
+                    if !blueprint_models::runtime_ready(&dir, s.entry) {
+                        if let Err(e) = blueprint_core::ai::prepare::prepare_model(&dir, s.entry.name, &mut |_, _, _| {}) {
+                            eprintln!("[모델] {} 변환 실패: {e:#}", s.entry.name);
+                        }
+                    }
+                }
+            }
             Err(e) => eprintln!("[모델] {} 가져오기 실패: {e:#}", s.entry.name),
         }
     }
@@ -359,12 +375,27 @@ fn download_model(window: Window, app: AppHandle, jobs: State<'_, Jobs>, model_n
     }
     std::thread::spawn(move || {
         let state = app.state::<Jobs>();
-        let result = download(model.name, &mut |p| {
+        let needs_prepare = matches!(model.name, "zoro" | "GravityOCR-KO");
+        let emit_progress = |percent: u32, message: String| {
             if let Some(job) = state.lock().get_mut(model.name) {
-                job.percent = p.percent;
-                job.message = p.message.clone();
+                job.percent = percent;
+                job.message = message.clone();
             }
-            let _ = app.emit_to(CONSOLE, "download_progress", json!({ "model": model.name, "percent": p.percent, "message": p.message }));
+            let _ = app.emit_to(CONSOLE, "download_progress", json!({ "model": model.name, "percent": percent, "message": message }));
+        };
+        let result = download(model.name, &mut |p| {
+            let pct = if needs_prepare { (p.percent * 4) / 5 } else { p.percent };
+            emit_progress(pct, p.message);
+        })
+        .and_then(|()| {
+            if !needs_prepare {
+                return Ok(());
+            }
+            let dir = models_dir().join(model.name);
+            blueprint_core::ai::prepare::prepare_model(&dir, model.name, &mut |done, total, item| {
+                let pct = 80 + ((done.saturating_mul(20)) / total.max(1)).min(20) as u32;
+                emit_progress(pct, format!("변환 중: {item}"));
+            })
         });
         let error = result.err().map(|e| format!("{e:#}"));
         if let Some(job) = state.lock().get_mut(model.name) {
@@ -1191,7 +1222,7 @@ fn domain_dto(desk: &Desk) -> DomainDto {
     DomainDto {
         mode,
         label: mode.label(),
-        modes: DomainMode::ALL.iter().map(|m| json!({ "mode": m, "label": m.label() })).collect(),
+        modes: DomainMode::ALL.iter().map(|m| json!({ "mode": m, "label": m.label(), "rank": m.rank(), "share_pct": m.share_pct() })).collect(),
         terms: json!(db.terms()),
         site: db.plant().name.clone(),
     }
@@ -1204,7 +1235,7 @@ fn domain_info(desk: State<'_, Desk>) -> DomainDto {
 }
 
 /// 도메인을 바꿉니다 (콘솔 창 전용). 원장 · 시나리오 · 도면 색인을 그 도메인 것으로 갈아 끼우고, 진행 · 보관 사건 · 감사 기록 ·
-/// 자동화 모드 · 물리엔진 · 현장 단말 대기를 비웁니다. 모델(SigLIP2 · gocr · Zoro-1)은 두 도메인이 같아서 그대로 둡니다.
+/// 자동화 모드 · 물리엔진 · 현장 단말 대기를 비웁니다. 모델(GravityOCR-KO · Zoro-1)은 다섯 도메인이 같아서 그대로 둡니다.
 #[tauri::command(async)]
 fn switch_domain_mode(window: Window, app: AppHandle, desk: State<'_, Desk>, mode: String) -> Result<DomainDto, String> {
     console_only(&window)?;
@@ -1685,10 +1716,10 @@ fn load_models(app: AppHandle) {
                 engine.writer = Some(Arc::new(rt.writer));
             }
             *lock(&desk.reader) = Some(rt.reader.clone());
-            // gocr 의 양자화 (`q8` 또는 원본 BF16 에서 처음 열 때 만든 `pyramid:<배분>`)도 함께 보입니다.
-            *lock(&desk.status) = format!("Zoro-1 · {} (SharedResidency) · gocr {}", rt.backend, rt.reader.gocr().quant());
+            // GravityOCR-KO 의 양자화 (`q8` 또는 원본 BF16 에서 처음 열 때 만든 `pyramid:<배분>`)도 함께 보입니다.
+            *lock(&desk.status) = format!("Zoro-1 · {} (SharedResidency) · GravityOCR-KO {}", rt.backend, rt.reader.gocr().quant());
             *lock(&desk.device) = Some(rt.device);
-            // 마스터 도면 색인 (SigLIP2 비전 1 회, 1 ~ 2 초). 실패하면 Red-line 을 전부 읽습니다.
+            // 마스터 도면 색인 (GravityOCR-KO 비전 1 회). 실패하면 Red-line 을 전부 읽습니다.
             match index_masters(&desk, &rt.reader) {
                 Ok(set) => *lock(&desk.masters) = Some(Arc::new(set)),
                 Err(e) => eprintln!("[델타] 마스터 도면을 색인하지 못했습니다 (Red-line 은 전부 읽음): {e:#}"),

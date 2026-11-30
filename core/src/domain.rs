@@ -11,30 +11,71 @@
 
 use serde::{Deserialize, Serialize};
 
-/// 관제 대상 도메인
+/// 관제 대상 도메인 (실제 산업 도면 사용 순위 1~5위)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DomainMode {
-    /// 1.2GW 초초임계압 석탄화력발전소
+    /// 1위: 건축 · 구조 · 공조 설비 (BIM MEP)
+    BuildingMep,
+    /// 2위: 전기 배선 · 수변전 (IEC 단선결선도 · 배선도)
+    Electrical,
+    /// 3위: 소방 · 방재 설비 (NFPA 스프링클러 · R형 화재감지 · 제연)
+    FireSafety,
+    /// 4위: 1.2GW 초초임계압 석탄화력발전소 (기본)
     #[default]
     PowerPlant,
-    /// 100MW 하이퍼스케일 AI 데이터센터 (DLC 수냉 GPU 클러스터)
+    /// 5위: 100MW 하이퍼스케일 AI 데이터센터 (DLC 수냉 GPU 클러스터)
     #[serde(rename = "aidc")]
     AiDataCenter,
 }
 
 impl DomainMode {
-    pub const ALL: [DomainMode; 2] = [DomainMode::PowerPlant, DomainMode::AiDataCenter];
+    /// 산업 현장 도면 발행 · 사용 빈도 순위대로 정렬한 전체 도메인 목록
+    pub const ALL: [DomainMode; 5] = [
+        DomainMode::BuildingMep,
+        DomainMode::Electrical,
+        DomainMode::FireSafety,
+        DomainMode::PowerPlant,
+        DomainMode::AiDataCenter,
+    ];
+
+    /// 산업 도면 활용 비중 순위 (1~5위)
+    pub fn rank(self) -> u8 {
+        match self {
+            DomainMode::BuildingMep => 1,
+            DomainMode::Electrical => 2,
+            DomainMode::FireSafety => 3,
+            DomainMode::PowerPlant => 4,
+            DomainMode::AiDataCenter => 5,
+        }
+    }
+
+    /// 산업 현장 도면 점유율 추정(%)
+    pub fn share_pct(self) -> u8 {
+        match self {
+            DomainMode::BuildingMep => 35,
+            DomainMode::Electrical => 22,
+            DomainMode::FireSafety => 15,
+            DomainMode::PowerPlant => 13,
+            DomainMode::AiDataCenter => 10,
+        }
+    }
 
     pub fn key(self) -> &'static str {
         match self {
+            DomainMode::BuildingMep => "building_mep",
+            DomainMode::Electrical => "electrical",
+            DomainMode::FireSafety => "fire_safety",
             DomainMode::PowerPlant => "power_plant",
             DomainMode::AiDataCenter => "aidc",
         }
     }
 
     pub fn from_key(key: &str) -> Option<Self> {
-        match key.trim() {
+        match key.trim().to_ascii_lowercase().as_str() {
+            "building_mep" | "building" | "mep" | "bim" => Some(DomainMode::BuildingMep),
+            "electrical" | "elec" | "wiring" | "sld" => Some(DomainMode::Electrical),
+            "fire_safety" | "fire" | "nfpa" | "sprinkler" => Some(DomainMode::FireSafety),
             "power_plant" | "plant" | "powerplant" => Some(DomainMode::PowerPlant),
             "aidc" | "ai_data_center" | "datacenter" => Some(DomainMode::AiDataCenter),
             _ => None,
@@ -43,6 +84,9 @@ impl DomainMode {
 
     pub fn label(self) -> &'static str {
         match self {
+            DomainMode::BuildingMep => "건축 · 공조 MEP",
+            DomainMode::Electrical => "전기 배선 · 수변전",
+            DomainMode::FireSafety => "소방 · 방재 설비",
             DomainMode::PowerPlant => "1.2GW 화력발전소",
             DomainMode::AiDataCenter => "100MW AI 데이터센터",
         }
@@ -51,6 +95,9 @@ impl DomainMode {
     /// 저장소에 든 원장 시드
     pub fn seed_json(self) -> &'static str {
         match self {
+            DomainMode::BuildingMep => include_str!("../fixtures/building_mep_db.json"),
+            DomainMode::Electrical => include_str!("../fixtures/electrical_db.json"),
+            DomainMode::FireSafety => include_str!("../fixtures/fire_safety_db.json"),
             DomainMode::PowerPlant => include_str!("../fixtures/synthetic_db.json"),
             DomainMode::AiDataCenter => include_str!("../fixtures/aidc_db.json"),
         }
@@ -59,14 +106,20 @@ impl DomainMode {
     /// 저장소에 든 합성 사건 시나리오
     pub fn scenarios_json(self) -> &'static str {
         match self {
+            DomainMode::BuildingMep => include_str!("../fixtures/building_mep_scenarios.json"),
+            DomainMode::Electrical => include_str!("../fixtures/electrical_scenarios.json"),
+            DomainMode::FireSafety => include_str!("../fixtures/fire_safety_scenarios.json"),
             DomainMode::PowerPlant => include_str!("../fixtures/plant_scenarios.json"),
             DomainMode::AiDataCenter => include_str!("../fixtures/aidc_scenarios.json"),
         }
     }
 
-    /// 시나리오 번호 머리 (`P1` · `D1`)
+    /// 시나리오 번호 머리 (`B` · `E` · `F` · `P` · `D`)
     pub fn scenario_prefix(self) -> &'static str {
         match self {
+            DomainMode::BuildingMep => "B",
+            DomainMode::Electrical => "E",
+            DomainMode::FireSafety => "F",
             DomainMode::PowerPlant => "P",
             DomainMode::AiDataCenter => "D",
         }

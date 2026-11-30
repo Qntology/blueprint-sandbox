@@ -1,4 +1,4 @@
-//! SigLIP2 그림 사전(설비 심볼)을 만들고 재며, KKS 없는 설비 판독을 실제 모델로 잽니다 (개선안: 글자 없는 심볼 · 명판 훼손).
+//! GravityOCR-KO GLM-SigLiT 그림 사전(설비 심볼)을 만들고 재며, KKS 없는 설비 판독을 실제 모델로 잽니다 (개선안: 글자 없는 심볼 · 명판 훼손).
 //!
 //!   python scripts/gen_pid_drawings.py --symbols
 //!   cargo run -p blueprint-core --release --example symbol_probe -- [--save] [--skip-damaged]
@@ -11,7 +11,7 @@
 //!    (도면 조각 계획은 한 행의 상자들을 가로 띠 하나로 읽어 상자별 글자를 떼어 낼 수 없음) 심볼과 함께 KKS 없이 설비를 고릅니다.
 //!    좌표 단서는 찾은 심볼의 위치만 씁니다.
 //!
-//! 결과는 out/symbol_probe.json 이고, `--save` 면 모델 폴더의 siglip2/symbol_dict.bin 에 사전을 씁니다 (crop_probe.bin 은 건드리지 않습니다).
+//! 결과는 out/symbol_probe.json 이고, `--save` 면 모델 폴더의 GravityOCR-KO/symbol_dict.bin 에 사전을 씁니다 (crop_probe.bin 은 건드리지 않습니다).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -349,7 +349,7 @@ fn main() -> Result<()> {
     std::fs::write("out/symbol_probe.json", serde_json::to_string_pretty(&out)?)?;
     println!("결과: out/symbol_probe.json");
     if save {
-        let path = models_dir().join("siglip2").join(DICT_FILE);
+        let path = models_dir().join("GravityOCR-KO").join(DICT_FILE);
         dict.save(&path)?;
         println!("사전 저장: {}", path.display());
     }

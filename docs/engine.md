@@ -116,4 +116,25 @@ gocr 가 읽은 조각을 Zoro-1 비전으로 다시 읽는 경로는 `BLUEPRINT
 
 - `.github/workflows/cross-verify.yml` 은 이 저장소의 패키지 이름 · 경로로 맞췄지만 **GitHub Actions 러너에서 돌려 보지 않았습니다.** CI 는 로컬 빌드로 갈음하지 않고 푸시해서 실제 러너로 확인합니다. 장치 시험 수(`DEVICE_CHECKS: 7`)는 zoro-gravity 에서 가져온 장치 시험 그대로입니다.
 - 판단 프리필 상태 재사용(Part 8-3 의 `GdnState` 프리픽스 스냅샷): zoro 모델에 접두 상태 저장 · 복원이 없습니다. 판단 1회는 ROCm 에서 약 0.6 초입니다.
-- 도면 전용 크롭 앵커 학습(P12 "도면 시각 프로브 학습"): 지금 앵커는 zoro-gravity 가 민원 서식으로 학습한 것입니다. 도면에서의 측정은 `docs/verification.md` 에 있습니다.
+- 도면 전용 크롭 앵커 학습(P12 "도면 시각 프로브 학습"): `GravityOCR-KO` (`GLM-SigLiT` V3.2, `siglit_head.safetensors` 5.55 MB) + 다중 도메인 시각 앵커(`crop_probe.bin`, 총 358,680 패치 — 민원 · P&ID 마스터 · 1~3위 산업도면 `building_mep`/`electrical`/`fire_safety` · FUNSD · DocLayNet · Synth Mix/EN)로 대체 완료했습니다 (시험 세트 AUC: `form 0.968`, `sign 0.994`, `table 0.976`, `title 0.993`, `guide 0.952`).
+
+## 8. `GravityOCR-KO` + `GLM-SigLiT` 통합 및 산업 도면 도메인 순위
+
+- **원본 우선 스트리밍 GGUF 파이프라인**: `trillionlabs/Zoro-1`, `trillionlabs/GravityOCR-KO` 원본 BF16 가중치를 `<모델>/bf16/` 에 먼저 내려받은 뒤 로컬에서 Q8_0 GGUF + BF16 mmproj 로 스트리밍 변환하며, 별도의 `SigLIP2` 모델 폴더나 텍스트 타워를 사용하지 않습니다 (`CATALOG = ["zoro", "GravityOCR-KO", "embed", "stanza"]`).
+- **Hugging Face 배포**: [`Qntology/GravityOCR-KO-GLM-SigLiT`](https://huggingface.co/Qntology/GravityOCR-KO-GLM-SigLiT) (`siglit_head.safetensors`, `crop_probe.bin`, `symbol_dict.bin`) 및 [`Qntology/GravityOCR-KO-gguf`](https://huggingface.co/Qntology/GravityOCR-KO-gguf).
+- **실행 검증 요약 (`vulkan` / `CPU`)**:
+  - `pyramid -- ensure`: 17.3s (`GravityOCR-KO` Q8_0 GGUF + `mmproj-GravityOCR-KO-pyramid.gguf` 347 텐서 변환 완료)
+  - `symbol_dict.bin` (`256p MeanPatch`, `ZZS1`, `min_sim=0.9767`, `min_margin=0.0200`): `199/200` (`0.9950`), 수용 `195/200` (오수용 0, 기권 5), `none` 오수용 `0/60`, 평균 마진 `0.2503` (SigLIP2 `0.0366`)
+  - `delta_probe -- --no-scans --no-a0` (`vulkan` GPU 0): 마스터 P&ID 5장 색인 `22.3s` · int8 패치 `735 KB` (`384패치 × 384차원`) · accel 4종(`rms_norm`/`rope`/`flash_attn_d64`/`decoder_ops`) 통과
+  - 참고: 업스트림 `Qntology/candle-rocm-vulkan@f73415d` 에는 CUDA 커널(`cuda_backend/decoder_ops.rs` · `quantized/w8a16.rs`) 컴파일 오류가 있어 CUDA 검증은 `zoro-gravity`(`#2191c7ad`)에서, `blueprint-sandbox` 런타임 검증은 기본 `vulkan` 백엔드에서 수행했습니다.
+- **산업 도면 도메인 1~5위 (`BLUEPRINT_DOMAIN`)**:
+  1. `building_mep` (건축·공조 MEP, ~35%) — BIM MEP 평면/계통도 (`BIM` 코드 체계)
+  2. `electrical` (전기 배선·수변전, ~22%) — IEC 단선결선도·배선도 (`IEC` 코드 체계)
+  3. `fire_safety` (소방·방재 설비, ~15%) — NFPA 스프링클러·R형 화재감지 (`NFPA` 코드 체계)
+  4. `power_plant` (1.2GW 화력발전소, ~13%, 기본) — KKS 발전 P&ID
+  5. `aidc` (100MW AI 데이터센터, ~10%) — DLC/CDU/MEP/SLD 계통도 (상세 설계·랭킹 근거는 [industrial-domains.md](industrial-domains.md) 참고)
+- **V3.2 헤드투헤드 실측 요약 (`GravityOCR-KO + GLM-SigLiT` vs `SigLIP2`)**:
+  - P&ID Master 매칭: KO `1.0000` (Margin `0.0797` vs `0.0661`), EN `1.0000` (Margin `0.2005` vs `0.1815`)
+  - 설비 심볼 (256p `mean_patch`): 정확도 `0.9950` (`199/200`), `none` 오수용 `0/60`, 평균 마진 `0.2503` (SigLIP2 `0.0366` 대비 +0.2137)
+  - 1~3위 산업도면 (`Suite 7 ind_v3_eval`): 전체 AUC **`0.9860`** vs SigLIP2 `0.9816` (`building_mep` **0.9893** vs 0.9849, `fire_safety` **0.9878** vs 0.9799, `electrical` `0.9800` at λ=3.0 / **0.9832** at λ=0.3 vs `0.9805`)
+  - 다국어 제로샷 (`ind_v3_eval`, `eval-multilingual` smooth AUC): KO **0.986** (vs 0.667), EN **0.986** (vs 0.620), EN-unseen **0.960** (vs 0.657), KO+EN-mix **0.986** (vs 0.658)

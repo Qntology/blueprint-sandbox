@@ -1,7 +1,7 @@
 //! 언어 · 비전 언어 모델은 Zoro-1 하나뿐인지 (logis-center 계보의 두 번째 소형 백본이 없는지) 확인합니다.
 //!
-//! - 모델 목록(`blueprint-models`)은 판단 · 글쓰기 · 다국어 판독 `zoro`, 문서 인식 `gocr`, 크롭 `siglip2`, 검색 `embed` · `stanza` 다섯뿐입니다.
-//! - 엔진의 모델 종류(`ModelId`)는 zoro · gocr · siglip2 셋뿐입니다.
+//! - 모델 목록(`blueprint-models`)은 판단 · 글쓰기 · 다국어 판독 `zoro`, 문서 인식 · 크롭 `GravityOCR-KO`, 검색 `embed` · `stanza` 넷뿐입니다.
+//! - 엔진의 모델 종류(`ModelId`)는 `zoro` · `GravityOCR-KO`(`gocr` 별칭) 뿐입니다.
 //! - 저장소의 코드 · 설정 · 스크립트 · 시험 자료에 2B 모델 이름이 없습니다 (빌드 산출물 · `node_modules` · `out` 제외).
 //!   문서(`.md`)는 제거 경위를 적는 곳이라 보지 않고, 이 파일도 찾을 이름을 담고 있어 뺍니다.
 
@@ -68,17 +68,19 @@ fn no_file_names_a_second_qwen_backbone() {
 #[test]
 fn the_model_registry_holds_one_language_backbone() {
     let names: Vec<&str> = blueprint_models::CATALOG.iter().map(|e| e.name).collect();
-    assert_eq!(names, vec!["zoro", "gocr", "siglip2", "embed", "stanza"]);
+    assert_eq!(names, vec!["zoro", "GravityOCR-KO", "embed", "stanza"]);
     for e in blueprint_models::CATALOG.iter() {
         let repo = e.repo.unwrap_or("").to_lowercase();
         assert!(!repo.contains("qwen"), "{}: {repo}", e.name);
         assert!(!e.label.to_lowercase().contains("2b"), "{}: {}", e.name, e.label);
     }
-    // Zoro-1 은 비전(mmproj)까지 한 묶음입니다: 다국어 문서 판독은 같은 모델의 비전 타워가 맡습니다.
+    // Zoro-1 과 GravityOCR-KO 는 공식 원본(bf16/)을 내려받은 뒤 로컬 스트리밍 양자화로 변환합니다.
     let zoro = blueprint_models::entry("zoro").expect("zoro");
-    assert!(zoro.files.iter().any(|f| f.name.starts_with("mmproj-zoro")));
+    assert!(zoro.files.iter().any(|f| f.name.starts_with("bf16/")));
+    let gocr = blueprint_models::entry("GravityOCR-KO").expect("GravityOCR-KO");
+    assert!(gocr.files.iter().any(|f| f.name.starts_with("bf16/")));
     // 엔진이 아는 모델 종류
-    for arch in ["zoro", "gocr", "siglip2"] {
+    for arch in ["zoro", "GravityOCR-KO", "gocr"] {
         assert!(ModelId::from_architecture(arch).is_ok());
     }
     assert!(ModelId::from_architecture("qwen35").is_err());

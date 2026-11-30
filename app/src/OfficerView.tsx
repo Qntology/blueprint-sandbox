@@ -230,10 +230,11 @@ export function OfficerView() {
 
   async function switchDomain(mode: DomainMode) {
     if (mode === domain?.mode) return;
+    const label = domain?.modes.find((m) => m.mode === mode)?.label ?? mode;
     setBusy(
       say(
-        `${mode === "aidc" ? "AI 데이터센터" : "화력발전소"} 모드로 바꾸는 중 (원장 · 시나리오 · 도면 색인)`,
-        `Switching to ${mode === "aidc" ? "AI Data Center" : "Thermal Power Plant"} mode (ledger · scenarios · drawing index)`,
+        `${label} 모드로 바꾸는 중 (원장 · 시나리오 · 도면 색인)`,
+        `Switching to ${label} mode (ledger · scenarios · drawing index)`,
       ),
     );
     setError(null);
@@ -401,7 +402,16 @@ export function OfficerView() {
             <div className="corner-slot ov-avoid" ref={setBarSlot} />
             <nav className="breadcrumb ov-bar ov-avoid" aria-label={say("공간 Depth", "Spatial Depth")}>
               <span className="crumb-title">{say("공간 Depth", "Spatial Depth")}</span>
-              {(crumb.length ? crumb : [plant?.domain === "aidc" ? say("Lv1 센터", "Lv1 Center") : say("Lv1 호기", "Lv1 Unit"), say("Lv2 섹터", "Lv2 Sector"), say("Lv3 층", "Lv3 Floor"), say(`Lv4 ${terms.drawing} 도면`, `Lv4 ${terms.drawing} drawing`), `Lv5 ${terms.code}`]).map((c, i) => (
+              {(crumb.length
+                ? crumb
+                : [
+                    plant?.domain === "aidc" ? say("Lv1 센터", "Lv1 Center") : plant?.domain === "power_plant" ? say("Lv1 호기", "Lv1 Unit") : say("Lv1 구역", "Lv1 Zone"),
+                    say("Lv2 섹터", "Lv2 Sector"),
+                    say("Lv3 층", "Lv3 Floor"),
+                    say(`Lv4 ${terms.drawing} 도면`, `Lv4 ${terms.drawing} drawing`),
+                    `Lv5 ${terms.code}`,
+                  ]
+              ).map((c, i) => (
                 <span key={i} className="crumb">
                   <em>Lv{i + 1}.</em> {c}
                   {i < 4 && <b>▸</b>}

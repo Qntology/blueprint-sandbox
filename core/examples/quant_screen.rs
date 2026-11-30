@@ -139,7 +139,7 @@ fn ref_dir() -> PathBuf {
 }
 
 fn open(label: &str, res: SharedResidency, from_file: bool, original: Option<&Arc<Original>>) -> Result<GocrEngine> {
-    let dir = model_dir("gocr");
+    let dir = model_dir("GravityOCR-KO");
     let strategy = Strategy::Speculative { early_exit: Some(EARLY_EXIT) };
     if from_file {
         std::env::set_var(blueprint_core::ai::pyramid::PYRAMID_ENV, "1");
@@ -210,7 +210,7 @@ fn collect_imatrix(model: &str, out: &Path, sources: &[String]) -> Result<()> {
     let device = accel::select_device()?;
     let res = Residency::shared(device.clone(), Budget::auto(&device));
     let t = Instant::now();
-    let rows = if model == "gocr" {
+    let rows = if matches!(model, "GravityOCR-KO" | "gocr") {
         let mut inputs = Vec::new();
         for dir in sources {
             let dir = Path::new(dir);
@@ -262,7 +262,7 @@ fn collect_imatrix(model: &str, out: &Path, sources: &[String]) -> Result<()> {
 fn screen_gocr(dir: &Path, out: &Path, labels: &[String], free: bool, from_file: bool) -> Result<()> {
     let (list, inputs) = load_inputs(dir)?;
     let device = accel::select_device()?;
-    let original = original_of("gocr")?;
+    let original = original_of("GravityOCR-KO")?;
     let ref_path = dir.join("ref_f32.json");
     if !ref_path.exists() {
         let res = Residency::shared(device.clone(), Budget::auto(&device));
@@ -502,12 +502,13 @@ fn main() -> Result<()> {
     let args: Vec<String> = all.iter().enumerate().filter(|(i, a)| !a.starts_with("--") && !values.contains(i)).map(|(_, a)| a.clone()).collect();
     match args.first().map(String::as_str) {
         Some("imatrix") => {
-            let model = args.get(1).map(String::as_str).unwrap_or("gocr");
-            let out = PathBuf::from(args.get(2).cloned().unwrap_or_else(|| format!("out/quant/{model}_imatrix.bin")));
-            collect_imatrix(model, &out, &args[3.min(args.len())..])
+            let model = args.get(1).map(String::as_str).unwrap_or("GravityOCR-KO");
+            let canon = if model == "gocr" { "GravityOCR-KO" } else { model };
+            let out = PathBuf::from(args.get(2).cloned().unwrap_or_else(|| format!("out/quant/{canon}_imatrix.bin")));
+            collect_imatrix(canon, &out, &args[3.min(args.len())..])
         }
         Some("crops") => extract_crops(Path::new(args.get(1).map(String::as_str).unwrap_or("out/quant/crops"))),
-        Some("gocr") => {
+        Some("GravityOCR-KO" | "gocr") => {
             let dir = PathBuf::from(args.get(1).cloned().unwrap_or_else(|| "out/quant/crops".into()));
             let out = PathBuf::from(args.get(2).cloned().unwrap_or_else(|| "out/quant/gocr_screen.json".into()));
             let labels: Vec<String> = if args.len() > 3 { args[3..].to_vec() } else { vec!["ref".into(), "q8".into(), "vision".into()] };

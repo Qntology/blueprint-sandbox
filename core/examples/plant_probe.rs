@@ -1,4 +1,4 @@
-//! 실제 모델로 합성 발전소 시나리오 전체를 돕니다 (SigLIP2 크롭 · gocr 인식 · Zoro-1 판단 · 글쓰기).
+//! 실제 모델로 합성 발전소 시나리오 전체를 돕니다 (GravityOCR-KO GLM-SigLiT 크롭 · GravityOCR-KO 인식 · Zoro-1 판단 · 글쓰기).
 //!
 //!   cargo run -p blueprint-core --release --example plant_probe -- [현장 스캔 폴더] [결과 JSON]
 //!

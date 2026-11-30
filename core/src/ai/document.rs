@@ -1,13 +1,13 @@
-//! 문서 한 장 읽기: 기울기 보정 → SigLIP2 로 읽을 조각 계획 → gocr 로 조각 인식 (명세 3.1 의 Stage 1 ~ 3).
+//! 문서 한 장 읽기: 기울기 보정 → GravityOCR-KO GLM-SigLiT 크롭 계획 → GravityOCR-KO 조각 인식 (Stage 1 ~ 3).
 //!
-//! 단계마다 필요한 가중치만 올라옵니다. SigLIP2 비전 → (내림) → gocr 비전 → (내림) → gocr 언어 순서이고,
+//! 단계마다 필요한 가중치만 올라옵니다. GravityOCR-KO 비전 → (내림) → GravityOCR-KO 언어 순서이고,
 //! 모델 전환은 상주 관리자가 맡습니다. 시각 앵커 파일이 없으면 버리는 조각 없이 잉크 조각을 모두 읽습니다.
 //!
 //! 여러 장은 [`DocumentReader::read_pages`] 로 함께 읽어야 합니다. 모델을 장마다 오가지 않고 단계마다 한 번만 올립니다.
 //! 픽셀 계산은 페이지 · 조각 단위로 병렬이고, 모델 계산은 한 번에 한 묶음입니다.
 //!
 //! 마스터 도면을 알면 [`DocumentReader::read_pages_delta`] 로 바뀐 조각만 읽습니다 (SDS 델타 패치, `siglip2::delta`).
-//! 어느 마스터인지는 계획 단계에서 이미 뽑는 SigLIP2 특징 격자로, 무엇이 바뀌었는지는 잉크로 가리므로 모델 계산이 더 들지 않습니다.
+//! 어느 마스터인지는 계획 단계에서 이미 뽑는 `GravityOCR-KO` (`GLM-SigLiT`) 특징 격자로, 무엇이 바뀌었는지는 잉크로 가리므로 추가 비전 계산이 들지 않습니다.
 
 use std::path::Path;
 use std::time::Instant;
@@ -20,19 +20,19 @@ use serde_json::json;
 
 use crate::symbols::{candidates, crop_square, CandidateParams, Feature, SymbolDict, SymbolHit, DICT_FILE};
 use super::gocr::image::prepare as gocr_prepare;
+use super::gocr::siglit::{SiglitHead, DEFAULT_SCAN_PATCHES, SIGLIT_HEAD_FILE};
 use super::gocr::{open as open_gocr, GocrEngine, GocrInput, OcrOutput, Strategy, EARLY_EXIT, TEXT_PROMPT};
+use super::prepare::find_bundled_asset;
 use super::residency::SharedResidency;
-use super::siglip2::config::DEFAULT_MAX_PATCHES;
 use super::siglip2::delta::{clip_to_changes_keeping, ink_changes, moved, retain_changed, trim_ignored, DeltaParams, Master, MasterSet, MatchMethod};
-use super::siglip2::image::{prepare as siglip2_prepare, PatchInput};
 use super::siglip2::ink::{deskew, estimate_skew, Bbox, InkPage};
 use super::siglip2::plan::{plan_page, plan_unfiltered, protected, CropKind, CropPlan, PagePlan, PlanParams, Scores};
 use super::siglip2::probe::ProbeBank;
-use super::siglip2::{PatchGrid, Siglip2};
+use super::siglip2::PatchGrid;
 use super::trace;
 use super::zoro::{vision as zoro_vision, ImageReading, ZoroBackbone, TRANSCRIBE};
 
-/// 시각 앵커 파일 이름 (siglip2 모델 폴더 안)
+/// 시각 앵커 파일 이름 (`GravityOCR-KO` 모델 폴더 안)
 pub const PROBE_FILE: &str = "crop_probe.bin";
 const TABLE_PROMPT: &str = "Table Recognition:";
 /// 조각 하나에서 읽을 최대 토큰 수
@@ -286,16 +286,16 @@ impl ImageVectors {
     }
 }
 
-/// 심볼 조각을 SigLIP2 에 넣을 때의 패치 상한. 조각은 한 변 90 px 안팎이라 8 × 8 패치(128 px)면 모양이 다 들어갑니다.
+/// 심볼 조각을 GravityOCR-KO (GLM-SigLiT) 에 넣을 때의 패치 상한. 조각은 한 변 90 px 안팎이라 8 × 8 패치(64)면 모양이 다 들어갑니다.
 pub const SYMBOL_MAX_PATCHES: usize = 64;
 
 pub struct DocumentReader {
-    siglip2: Siglip2,
+    siglit: Option<SiglitHead>,
     probes: Option<ProbeBank>,
     symbols: Option<SymbolDict>,
     gocr: GocrEngine,
     options: ReadOptions,
-    /// gocr 조각을 다시 읽는 Zoro-1 비전과 그 조건
+    /// GravityOCR-KO 조각을 다시 읽는 Zoro-1 비전과 그 조건
     vlm: Option<(std::sync::Arc<ZoroBackbone>, VlmFallback)>,
 }
 
@@ -317,16 +317,29 @@ fn gray_of(img: &RgbImage) -> GrayImage {
 }
 
 impl DocumentReader {
-    /// `models_dir` 아래의 `siglip2` · `gocr` 모델을 엽니다. 가중치는 읽을 때 단계별로 올라옵니다.
+    /// `models_dir` 아래의 `GravityOCR-KO` 모델을 엽니다. 가중치는 읽을 때 단계별로 올라옵니다.
     pub fn open(models_dir: &Path, residency: SharedResidency) -> Result<Self> {
-        let dir = models_dir.join("siglip2");
-        let siglip2 = Siglip2::open(&dir, residency.clone())?;
-        let probe = dir.join(PROBE_FILE);
-        let probes = probe.exists().then(|| ProbeBank::from_file(&probe)).transpose()?;
-        let dict = dir.join(DICT_FILE);
-        let symbols = dict.exists().then(|| SymbolDict::from_file(&dict)).transpose()?;
-        let gocr = open_gocr(&models_dir.join("gocr"), residency, MAX_TOKENS, Strategy::Speculative { early_exit: Some(EARLY_EXIT) })?;
-        Ok(Self { siglip2, probes, symbols, gocr, options: ReadOptions::default(), vlm: None })
+        let dir = if models_dir.join("GravityOCR-KO").exists() { models_dir.join("GravityOCR-KO") } else { models_dir.join("gocr") };
+        let siglit_path = dir.join(SIGLIT_HEAD_FILE);
+        let siglit = if siglit_path.exists() { Some(siglit_path) } else { find_bundled_asset(SIGLIT_HEAD_FILE) }
+            .map(|p| SiglitHead::from_file(&p))
+            .transpose()?;
+        let probe_path = dir.join(PROBE_FILE);
+        let probes = if probe_path.exists() { Some(probe_path) } else { find_bundled_asset(PROBE_FILE) }
+            .map(|p| ProbeBank::from_file(&p))
+            .transpose()?;
+        let dict_path = dir.join(DICT_FILE);
+        let dict_fallback = if dict_path.exists() {
+            Some(dict_path)
+        } else if let Some(b) = find_bundled_asset(DICT_FILE) {
+            Some(b)
+        } else {
+            let legacy = models_dir.join("siglip2").join(DICT_FILE);
+            legacy.exists().then_some(legacy)
+        };
+        let symbols = dict_fallback.map(|p| SymbolDict::from_file(&p)).transpose()?;
+        let gocr = open_gocr(&dir, residency, MAX_TOKENS, Strategy::Speculative { early_exit: Some(EARLY_EXIT) })?;
+        Ok(Self { siglit, probes, symbols, gocr, options: ReadOptions::default(), vlm: None })
     }
 
     /// gocr 조각을 Zoro-1 비전으로 다시 읽게 합니다 ([`VlmFallback`]). 백본은 판단 · 글쓰기와 같은 것이고 상주 관리자를 함께 씁니다.
@@ -362,11 +375,10 @@ impl DocumentReader {
         self.symbols.as_ref()
     }
 
-    /// 이미지마다 SigLIP2 풀링 벡터와 패치 평균 벡터. 그림 사전을 만들고 대조할 때 씁니다.
+    /// 이미지마다 GravityOCR-KO GLM-SigLiT 풀링 벡터와 패치 평균 벡터. 그림 사전을 만들고 대조할 때 씁니다.
     pub fn embed_images(&self, images: &[RgbImage], max_patches: usize) -> Result<Vec<ImageVectors>> {
-        let patch = self.siglip2.config().patch;
-        let inputs: Vec<PatchInput> = images.par_iter().map(|im| siglip2_prepare(im, patch, max_patches)).collect::<Result<_>>()?;
-        let grids = self.siglip2.encode_images(&inputs)?;
+        let refs: Vec<&RgbImage> = images.iter().collect();
+        let grids = self.gocr.encode_vision_grids(&refs, max_patches, self.siglit.as_ref())?;
         Ok(grids
             .into_iter()
             .map(|g| {
@@ -422,12 +434,12 @@ impl DocumentReader {
                 .enumerate()
                 .flat_map(|(i, hs)| hs.iter().filter(|h| h.matched.class.is_some()).map(move |h| json!({ "page": i, "bbox": h.bbox, "class": h.matched.class, "sim": h.matched.sim, "margin": h.matched.margin })))
                 .collect();
-            trace::record("siglip2", "심볼 그림 사전", t.elapsed().as_secs_f64() * 1e3, json!({ "pages": pages.len(), "candidates": crops.len(), "accepted": accepted.len(), "hits": accepted }));
+            trace::record("GravityOCR-KO", "심볼 그림 사전", t.elapsed().as_secs_f64() * 1e3, json!({ "pages": pages.len(), "candidates": crops.len(), "accepted": accepted.len(), "hits": accepted }));
         }
         Ok(hits)
     }
 
-    /// 페이지를 곧게 펴고 읽을 조각을 정합니다. SigLIP2 비전 타워만 씁니다.
+    /// 페이지를 곧게 펴고 읽을 조각을 정합니다. GravityOCR-KO 비전 타워만 씁니다.
     pub fn plan(&self, page: &RgbImage) -> Result<(RgbImage, f32, PagePlan, Timings)> {
         let p = self.plan_pages(std::slice::from_ref(page), None)?.pop().ok_or_else(|| anyhow!("페이지 결과가 없습니다"))?;
         Ok((p.image, p.skew, p.plan, p.timings))
@@ -443,11 +455,10 @@ impl DocumentReader {
     }
 
     fn grids_of(&self, images: &[&RgbImage]) -> Result<Vec<PatchGrid>> {
-        let patch = self.siglip2.config().patch;
-        let inputs: Vec<PatchInput> = images.par_iter().map(|image| siglip2_prepare(image, patch, DEFAULT_MAX_PATCHES)).collect::<Result<_>>()?;
+        let max_patches = self.siglit.as_ref().map_or(DEFAULT_SCAN_PATCHES, |h| h.config().default_max_patches);
         let t = Instant::now();
-        let grids = self.siglip2.encode_images(&inputs)?;
-        trace::record("siglip2", "패치 특징", t.elapsed().as_secs_f64() * 1e3, json!({ "pages": images.len(), "patches": inputs.iter().map(|i| i.rows * i.cols).sum::<usize>() }));
+        let grids = self.gocr.encode_vision_grids(images, max_patches, self.siglit.as_ref())?;
+        trace::record("GravityOCR-KO", "패치 특징 (GLM-SigLiT)", t.elapsed().as_secs_f64() * 1e3, json!({ "pages": images.len(), "patches": grids.iter().map(|g| g.len()).sum::<usize>() }));
         Ok(grids)
     }
 
@@ -573,7 +584,7 @@ impl DocumentReader {
                 "verifies": outputs.iter().map(|o| o.verifies).sum::<usize>(),
                 "texts": texts,
             });
-            trace::record("gocr", "결과", 0.0, detail);
+            trace::record("GravityOCR-KO", "결과", 0.0, detail);
         }
         let mut outputs = outputs.into_iter();
         Ok(planned

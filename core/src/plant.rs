@@ -48,14 +48,14 @@ impl Sector {
         }
     }
 
-    /// 원장의 섹터 키 → 라우팅 자리. 발전소 키와 AI 데이터센터 키를 함께 받습니다.
+    /// 원장의 섹터 키 → 라우팅 자리. 5개 산업 도메인의 섹터 키를 모두 다섯 자리로 보냅니다.
     pub fn from_key(key: &str) -> Option<Self> {
         match key {
-            "boiler" | "compute" => Some(Sector::Boiler),
-            "turbine" | "network" => Some(Sector::Turbine),
-            "feedwater" | "cooling" => Some(Sector::Feedwater),
-            "electric" | "power" => Some(Sector::Electric),
-            "env" | "facility" => Some(Sector::EnvSafety),
+            "boiler" | "compute" | "arch_struct" | "hv_substation" | "fire_pump" => Some(Sector::Boiler),
+            "turbine" | "network" | "hvac_ahu" | "main_switchgear" | "sprinkler_riser" => Some(Sector::Turbine),
+            "feedwater" | "cooling" | "chilled_plumb" | "mcc_motor" | "hydrant_hose" => Some(Sector::Feedwater),
+            "electric" | "power" | "bms_power" | "lighting_panel" | "alarm_panel" => Some(Sector::Electric),
+            "env" | "facility" | "safety_env" | "emergency_ground" | "smoke_control" => Some(Sector::EnvSafety),
             _ => None,
         }
     }
@@ -165,10 +165,18 @@ pub enum Medium {
     Airflow,
     /// 광 패브릭 · 스토리지 네트워크
     Network,
+    /// 소방 소화수 (펌프 · 스프링클러 · 소화전)
+    FireWater,
+    /// 화재 감지기 · R형 수신기 · 원격 제어 신호
+    Signal,
+    /// 제연 설비 풍량 · 차압
+    Smoke,
+    /// 건물 공조 냉온수 (AHU · 배관 루프)
+    HotWater,
 }
 
 impl Medium {
-    pub const ALL: [Medium; 16] = [
+    pub const ALL: [Medium; 20] = [
         Medium::Power,
         Medium::Condensate,
         Medium::Feedwater,
@@ -185,6 +193,10 @@ impl Medium {
         Medium::CondenserWater,
         Medium::Airflow,
         Medium::Network,
+        Medium::FireWater,
+        Medium::Signal,
+        Medium::Smoke,
+        Medium::HotWater,
     ];
 
     pub fn key(self) -> &'static str {
@@ -205,6 +217,10 @@ impl Medium {
             Medium::CondenserWater => "condenser_water",
             Medium::Airflow => "airflow",
             Medium::Network => "network",
+            Medium::FireWater => "fire_water",
+            Medium::Signal => "signal",
+            Medium::Smoke => "smoke",
+            Medium::HotWater => "hot_water",
         }
     }
 
@@ -230,6 +246,10 @@ impl Medium {
             Medium::CondenserWater => "냉각탑 냉각수",
             Medium::Airflow => "공조 냉기",
             Medium::Network => "광 네트워크",
+            Medium::FireWater => "소화수",
+            Medium::Signal => "감지 · 제어 신호",
+            Medium::Smoke => "제연 풍량",
+            Medium::HotWater => "공조 냉온수",
         }
     }
 }
@@ -286,15 +306,25 @@ pub fn physics_consistent(medium: Medium, up: (Measure, Direction), down: (Measu
             Vibration if um == Vibration => Some(ud == dd),
             _ => None,
         },
-        // 수냉 루프: 냉각수가 줄면 (개도 · 유량 하락) 콜드플레이트 · 열교환기 하류 온도가 오르고 유량 · 압력은 내려갑니다 (급수와 같은 열수력).
-        Medium::Coolant | Medium::ChilledWater if matches!(um, Opening | Flow) => match dm {
+        // 수냉 루프 · 공조 냉온수: 유량이 줄면 (개도 · 유량 하락) 하류 온도가 오르고 유량 · 압력은 내려갑니다.
+        Medium::Coolant | Medium::ChilledWater | Medium::HotWater if matches!(um, Opening | Flow) => match dm {
             Temperature => Some(ud != dd),
             Flow | Level | Pressure => Some(ud == dd),
             _ => None,
         },
-        // 공급 냉수 · 냉각수 온도가 오르면 하류 온도도 오릅니다.
-        Medium::Coolant | Medium::ChilledWater | Medium::CondenserWater | Medium::Airflow if um == Temperature => match dm {
+        // 소방 소화수: 상류 밸브 · 유량이 줄면 하류 방수 압력 · 유량이 같이 내려갑니다.
+        Medium::FireWater if matches!(um, Opening | Flow | Pressure) => match dm {
+            Flow | Pressure | Level => Some(ud == dd),
+            _ => None,
+        },
+        // 공급 냉수 · 냉각수 · 냉온수 온도가 오르면 하류 온도도 오릅니다.
+        Medium::Coolant | Medium::ChilledWater | Medium::CondenserWater | Medium::Airflow | Medium::HotWater if um == Temperature => match dm {
             Temperature => Some(ud == dd),
+            _ => None,
+        },
+        // 냉각탑 팬 · 제연 팬 · 냉각수 펌프 부하(전류)가 떨어지면 차압/유량이 떨어지거나 냉수 온도가 오릅니다.
+        Medium::Smoke if um == Electric || um == Flow => match dm {
+            Pressure | Flow => Some(ud == dd),
             _ => None,
         },
         // 냉각탑 팬 · 냉각수 펌프 부하(전류)가 떨어지면 열을 덜 버려 칠러 냉수 공급 온도가 오릅니다.
@@ -306,7 +336,7 @@ pub fn physics_consistent(medium: Medium, up: (Measure, Direction), down: (Measu
     }
 }
 
-/// 설비 코드 체계. 둘 다 12글자이고 자리마다 숫자 · 영문이 정해져 있어 OCR 오독(1↔I, 0↔O)을 같은 방식으로 고칩니다.
+/// 설비 코드 체계. 모두 12글자이고 자리마다 숫자 · 영문이 정해져 있어 OCR 오독(1↔I, 0↔O)을 같은 방식으로 고칩니다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CodeScheme {
@@ -315,6 +345,12 @@ pub enum CodeScheme {
     Kks,
     /// AI 데이터센터 DCIM 자산 코드 `DC1CDU20AA02`: 영문 2 · 숫자 1 · 영문 3 · 숫자 2 · 영문 2 · 숫자 2
     Dcim,
+    /// 건축 · 공조 설비 BIM 코드 `BM1AHU20AA02`
+    Bim,
+    /// 전기 배선 · 수변전 IEC 코드 `EL1SWG10CB01`
+    Iec,
+    /// 소방 · 방재 설비 NFPA 코드 `FP1SPR10AP01`
+    Nfpa,
 }
 
 impl CodeScheme {
@@ -322,7 +358,7 @@ impl CodeScheme {
     pub fn mask(self) -> &'static [u8; 12] {
         match self {
             CodeScheme::Kks => b"99AAA99AA999",
-            CodeScheme::Dcim => b"AA9AAA99AA99",
+            CodeScheme::Dcim | CodeScheme::Bim | CodeScheme::Iec | CodeScheme::Nfpa => b"AA9AAA99AA99",
         }
     }
 
@@ -331,7 +367,7 @@ impl CodeScheme {
     pub fn kind_at(self) -> usize {
         match self {
             CodeScheme::Kks => 7,
-            CodeScheme::Dcim => 8,
+            CodeScheme::Dcim | CodeScheme::Bim | CodeScheme::Iec | CodeScheme::Nfpa => 8,
         }
     }
 
@@ -341,8 +377,17 @@ impl CodeScheme {
         b.len() == 12 && b.iter().zip(self.mask()).all(|(c, m)| if *m == b'9' { c.is_ascii_digit() } else { c.is_ascii_uppercase() })
     }
 
-    /// 코드 모양으로 체계를 가립니다 (어느 꼴도 아니면 None)
+    /// 코드 모양과 접두사로 체계를 가립니다 (어느 꼴도 아니면 None)
     pub fn of_code(code: &str) -> Option<Self> {
+        if let Some(rest) = code.get(..2) {
+            match rest {
+                "BM" if CodeScheme::Bim.shape(code) => return Some(CodeScheme::Bim),
+                "EL" if CodeScheme::Iec.shape(code) => return Some(CodeScheme::Iec),
+                "FP" if CodeScheme::Nfpa.shape(code) => return Some(CodeScheme::Nfpa),
+                "DC" if CodeScheme::Dcim.shape(code) => return Some(CodeScheme::Dcim),
+                _ => {}
+            }
+        }
         [CodeScheme::Kks, CodeScheme::Dcim].into_iter().find(|s| s.shape(code))
     }
 
@@ -351,6 +396,9 @@ impl CodeScheme {
         match self {
             CodeScheme::Kks => "KKS",
             CodeScheme::Dcim => "DCIM 자산코드",
+            CodeScheme::Bim => "BIM 설비코드",
+            CodeScheme::Iec => "IEC 전기코드",
+            CodeScheme::Nfpa => "NFPA 소방코드",
         }
     }
 }

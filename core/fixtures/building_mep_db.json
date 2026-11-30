@@ -1,0 +1,1306 @@
+{
+  "version": 1,
+  "as_of": "2026-11-04",
+  "note": "합성 건축·공조 MEP 원장 시드 (산업 도면 순위 1위). 실제 건물이 아닙니다.",
+  "plant": {
+    "name": "스마트 빌딩 랜드마크 A동 (합성)",
+    "kind": "1위 · 건축 · 구조 · 공조 설비 (BIM MEP)",
+    "units": [
+      {
+        "code": "BM1",
+        "label": "본관타워",
+        "capacity_mw": 45
+      },
+      {
+        "code": "BM2",
+        "label": "별관",
+        "capacity_mw": 15
+      }
+    ],
+    "domain": "building_mep",
+    "code_scheme": "bim",
+    "terms": {
+      "code": "BIM 설비코드",
+      "procedure": "SOP",
+      "procedure_long": "설비 표준운영절차서(SOP)",
+      "change": "MOP",
+      "telemetry": "BMS",
+      "control_room": "중앙감시실(BMS)",
+      "drawing": "BIM·MEP",
+      "site": "스마트 빌딩",
+      "field_worker": "설비 기사",
+      "trip": "정지",
+      "supervisor": "시설팀장",
+      "archive_prefix": "BMS",
+      "permit": "PTW · LOTO",
+      "bypass": "냉온수 우회밸브",
+      "console_title": "건축 · 공조 MEP 중앙감시 콘솔",
+      "kiosk_title": "건축 · 공조 설비 현장 점검 단말"
+    }
+  },
+  "sectors": [
+    {
+      "key": "arch_struct",
+      "code": "Sector01Arch",
+      "building": "본관 코어",
+      "label": "건축 코어·기계실",
+      "kks": "BM1Z01",
+      "drawing": "ARC-401-COR",
+      "blurb": "지하 기계실 코어 · 열교환기 · 급수 가압부스터"
+    },
+    {
+      "key": "hvac_ahu",
+      "code": "Sector02Hvac",
+      "building": "공조기실",
+      "label": "공조기(AHU)·덕트",
+      "kks": "BM1Z02",
+      "drawing": "HVC-402-AHU",
+      "blurb": "메인 공조기 AHU · 급기/배기팬 · VAV 댐퍼"
+    },
+    {
+      "key": "chilled_plumb",
+      "code": "Sector03Plumb",
+      "building": "열원배관실",
+      "label": "냉온수·위생 배관",
+      "kks": "BM1Z03",
+      "drawing": "PLB-403-CHW",
+      "blurb": "냉온수 펌프 · 유량조절밸브 · 바이패스 · 환수 헤더"
+    },
+    {
+      "key": "bms_power",
+      "code": "Sector04Bms",
+      "building": "중앙감시실",
+      "label": "빌딩 자동제어·수배전",
+      "kks": "BM1Z04",
+      "drawing": "BMS-404-PWR",
+      "blurb": "BMS 중앙감시반 · 동력 MCC · 저압 분전반"
+    },
+    {
+      "key": "safety_env",
+      "code": "Sector05Env",
+      "building": "지하주차장",
+      "label": "환기·배수·환경",
+      "kks": "BM1Z05",
+      "drawing": "ENV-405-FAN",
+      "blurb": "제트팬 급배기 · CO 감지기 · 집수정 배수펌프"
+    }
+  ],
+  "floors": [
+    {
+      "code": "B1F",
+      "label": "지하 1층",
+      "elevation_m": -5.0
+    },
+    {
+      "code": "1F",
+      "label": "1층",
+      "elevation_m": 0.0
+    },
+    {
+      "code": "2F",
+      "label": "2층",
+      "elevation_m": 6.0
+    },
+    {
+      "code": "3F",
+      "label": "3층",
+      "elevation_m": 12.0
+    },
+    {
+      "code": "RF",
+      "label": "옥상",
+      "elevation_m": 18.0
+    },
+    {
+      "code": "OUT",
+      "label": "옥외",
+      "elevation_m": 0.0
+    }
+  ],
+  "drawings": [
+    {
+      "id": "ARC-401-COR",
+      "sector": "arch_struct",
+      "title": "건축 코어 및 기계실 장비 배치도",
+      "rev": "Rev.2",
+      "issued": "2026-08-12",
+      "signer": "FE-402",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "HVC-402-AHU",
+      "sector": "hvac_ahu",
+      "title": "공조기(AHU) 급배기 덕트 계통도",
+      "rev": "Rev.3",
+      "issued": "2026-09-05",
+      "signer": "FE-402",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "PLB-403-CHW",
+      "sector": "chilled_plumb",
+      "title": "냉온수 배관 및 유량조절 계통도",
+      "rev": "Rev.4",
+      "issued": "2026-09-18",
+      "signer": "FE-402",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "BMS-404-PWR",
+      "sector": "bms_power",
+      "title": "빌딩 자동제어(BMS) 및 수배전 계통도",
+      "rev": "Rev.2",
+      "issued": "2026-06-20",
+      "signer": "FE-418",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "ENV-405-FAN",
+      "sector": "safety_env",
+      "title": "지하주차장 환기 · 배수 설비 계통도",
+      "rev": "Rev.2",
+      "issued": "2026-07-09",
+      "signer": "FE-418",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "kks": "BM1COR10HX01",
+      "name": "중앙 판형 열교환기 A",
+      "sector": "arch_struct",
+      "floor": "B1F",
+      "drawing": "ARC-401-COR",
+      "kind": "exchanger",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1COR10CH01",
+      "name": "터보 냉동기 A",
+      "sector": "arch_struct",
+      "floor": "B1F",
+      "drawing": "ARC-401-COR",
+      "kind": "chiller",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1COR10TK01",
+      "name": "축열조 팽창탱크",
+      "sector": "arch_struct",
+      "floor": "B1F",
+      "drawing": "ARC-401-COR",
+      "kind": "tank",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1COR10AP01",
+      "name": "급수 부스터 펌프",
+      "sector": "arch_struct",
+      "floor": "B1F",
+      "drawing": "ARC-401-COR",
+      "kind": "pump",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1COR20HX01",
+      "name": "열교환기 B (예비)",
+      "sector": "arch_struct",
+      "floor": "B1F",
+      "drawing": "ARC-401-COR",
+      "kind": "exchanger",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "BM1COR20AP01",
+      "name": "생활용수 순환펌프",
+      "sector": "arch_struct",
+      "floor": "B1F",
+      "drawing": "ARC-401-COR",
+      "kind": "pump",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "BM1AHU10AN01",
+      "name": "메인 공조기 AHU-01",
+      "sector": "hvac_ahu",
+      "floor": "2F",
+      "drawing": "HVC-402-AHU",
+      "kind": "ahu",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1AHU20AN01",
+      "name": "보조 공조기 AHU-02",
+      "sector": "hvac_ahu",
+      "floor": "3F",
+      "drawing": "HVC-402-AHU",
+      "kind": "ahu",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1AHU10DM01",
+      "name": "전외기 댐퍼",
+      "sector": "hvac_ahu",
+      "floor": "2F",
+      "drawing": "HVC-402-AHU",
+      "kind": "damper",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1AHU10VV01",
+      "name": "실내 VAV 가변풍량 박스",
+      "sector": "hvac_ahu",
+      "floor": "2F",
+      "drawing": "HVC-402-AHU",
+      "kind": "valve",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1AHU10FN01",
+      "name": "환기 배기팬",
+      "sector": "hvac_ahu",
+      "floor": "RF",
+      "drawing": "HVC-402-AHU",
+      "kind": "fan",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "BM1AHU10MF01",
+      "name": "공조 급기헤더",
+      "sector": "hvac_ahu",
+      "floor": "2F",
+      "drawing": "HVC-402-AHU",
+      "kind": "manifold",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "BM1CHW10AP01",
+      "name": "냉온수 1차 순환펌프 A",
+      "sector": "chilled_plumb",
+      "floor": "B1F",
+      "drawing": "PLB-403-CHW",
+      "kind": "pump",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1CHW20AA02",
+      "name": "AHU 코일 유량조절밸브",
+      "sector": "chilled_plumb",
+      "floor": "2F",
+      "drawing": "PLB-403-CHW",
+      "kind": "valve",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1CHW20AA03",
+      "name": "냉온수 우회(바이패스)밸브",
+      "sector": "chilled_plumb",
+      "floor": "2F",
+      "drawing": "PLB-403-CHW",
+      "kind": "valve",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1CHW10MF01",
+      "name": "냉수 공급 헤더",
+      "sector": "chilled_plumb",
+      "floor": "B1F",
+      "drawing": "PLB-403-CHW",
+      "kind": "manifold",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1CHW20MF01",
+      "name": "냉수 환수 헤더",
+      "sector": "chilled_plumb",
+      "floor": "B1F",
+      "drawing": "PLB-403-CHW",
+      "kind": "manifold",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "BM1CHW20AP01",
+      "name": "냉온수 순환펌프 B",
+      "sector": "chilled_plumb",
+      "floor": "B1F",
+      "drawing": "PLB-403-CHW",
+      "kind": "pump",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "BM1CHW10TK01",
+      "name": "배관 밀폐팽창탱크",
+      "sector": "chilled_plumb",
+      "floor": "1F",
+      "drawing": "PLB-403-CHW",
+      "kind": "tank",
+      "bbox": [
+        0.51,
+        0.31,
+        0.675,
+        0.435
+      ]
+    },
+    {
+      "kks": "BM1BMS10PN01",
+      "name": "BMS 중앙감시 제어반",
+      "sector": "bms_power",
+      "floor": "1F",
+      "drawing": "BMS-404-PWR",
+      "kind": "panel",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1PWR10TR01",
+      "name": "수전 변압기 TR-1",
+      "sector": "bms_power",
+      "floor": "B1F",
+      "drawing": "BMS-404-PWR",
+      "kind": "transformer",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1PWR10CB01",
+      "name": "저압 주배전반 ACB",
+      "sector": "bms_power",
+      "floor": "B1F",
+      "drawing": "BMS-404-PWR",
+      "kind": "breaker",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1PWR20CB01",
+      "name": "기계실 동력 MCC반",
+      "sector": "bms_power",
+      "floor": "B1F",
+      "drawing": "BMS-404-PWR",
+      "kind": "panel",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1PWR10GN01",
+      "name": "비상 디젤 발전기",
+      "sector": "bms_power",
+      "floor": "OUT",
+      "drawing": "BMS-404-PWR",
+      "kind": "generator",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "BM1PWR20TR01",
+      "name": "조명 변압기 TR-2",
+      "sector": "bms_power",
+      "floor": "1F",
+      "drawing": "BMS-404-PWR",
+      "kind": "transformer",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "BM1ENV10FN01",
+      "name": "지하주차장 배기팬 A",
+      "sector": "safety_env",
+      "floor": "B1F",
+      "drawing": "ENV-405-FAN",
+      "kind": "fan",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1ENV20FN01",
+      "name": "지하주차장 급기팬 B",
+      "sector": "safety_env",
+      "floor": "B1F",
+      "drawing": "ENV-405-FAN",
+      "kind": "fan",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1ENV10AP01",
+      "name": "집수정 배수펌프 A",
+      "sector": "safety_env",
+      "floor": "B1F",
+      "drawing": "ENV-405-FAN",
+      "kind": "pump",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1ENV10SN01",
+      "name": "주차장 CO 농도 감지기",
+      "sector": "safety_env",
+      "floor": "B1F",
+      "drawing": "ENV-405-FAN",
+      "kind": "sensor",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "BM1ENV20AP01",
+      "name": "집수정 배수펌프 B",
+      "sector": "safety_env",
+      "floor": "B1F",
+      "drawing": "ENV-405-FAN",
+      "kind": "pump",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "BM1ENV10TK01",
+      "name": "우수 저류조",
+      "sector": "safety_env",
+      "floor": "B1F",
+      "drawing": "ENV-405-FAN",
+      "kind": "tank",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    }
+  ],
+  "sensors": [
+    {
+      "tag": "BM1CHW10CP01",
+      "kks": "BM1CHW10AP01",
+      "label": "냉온수 펌프 토출압",
+      "unit": "bar",
+      "normal": 3.4,
+      "alarm_high": 3.8,
+      "trip_high": 4.8,
+      "deadband": 0.03,
+      "max_slew": 1.0
+    },
+    {
+      "tag": "BM1CHW20CG02",
+      "kks": "BM1CHW20AA02",
+      "label": "코일 조절밸브 개도",
+      "unit": "%",
+      "normal": 78.0,
+      "alarm_low": 45.0,
+      "deadband": 0.5,
+      "max_slew": 100.0
+    },
+    {
+      "tag": "BM1CHW20CF01",
+      "kks": "BM1CHW20AA02",
+      "label": "AHU 냉온수 유량",
+      "unit": "LPM",
+      "normal": 950.0,
+      "alarm_low": 700.0,
+      "deadband": 10.0,
+      "max_slew": 500.0
+    },
+    {
+      "tag": "BM1CHW20CG03",
+      "kks": "BM1CHW20AA03",
+      "label": "우회밸브 개도",
+      "unit": "%",
+      "normal": 0.0,
+      "deadband": 0.5,
+      "max_slew": 100.0
+    },
+    {
+      "tag": "BM1AHU10CT01",
+      "kks": "BM1AHU10AN01",
+      "label": "공조기 급기 온도",
+      "unit": "°C",
+      "normal": 16.0,
+      "alarm_high": 23.0,
+      "trip_high": 28.0,
+      "deadband": 0.2,
+      "max_slew": 3.0
+    },
+    {
+      "tag": "BM1AHU10CP01",
+      "kks": "BM1AHU10AN01",
+      "label": "공조기 덕트 정압",
+      "unit": "Pa",
+      "normal": 240.0,
+      "alarm_low": 160.0,
+      "trip_low": 100.0,
+      "deadband": 3.0,
+      "max_slew": 150.0
+    },
+    {
+      "tag": "BM1COR10CT01",
+      "kks": "BM1COR10CH01",
+      "label": "냉동기 출구 냉수 온도",
+      "unit": "°C",
+      "normal": 7.0,
+      "alarm_high": 11.5,
+      "trip_high": 15.0,
+      "deadband": 0.15,
+      "max_slew": 2.5
+    },
+    {
+      "tag": "BM1COR10CP01",
+      "kks": "BM1COR10AP01",
+      "label": "급수 부스터 토출압",
+      "unit": "bar",
+      "normal": 4.8,
+      "alarm_low": 3.2,
+      "deadband": 0.05,
+      "max_slew": 1.5
+    },
+    {
+      "tag": "BM1AHU20CT01",
+      "kks": "BM1AHU20AN01",
+      "label": "보조 AHU 급기 온도",
+      "unit": "°C",
+      "normal": 16.5,
+      "alarm_high": 24.0,
+      "deadband": 0.2,
+      "max_slew": 3.0
+    },
+    {
+      "tag": "BM1PWR20CE01",
+      "kks": "BM1PWR20CB01",
+      "label": "MCC 동력반 전류",
+      "unit": "A",
+      "normal": 320.0,
+      "alarm_high": 420.0,
+      "trip_high": 480.0,
+      "deadband": 4.0,
+      "max_slew": 180.0
+    },
+    {
+      "tag": "BM1ENV10CE01",
+      "kks": "BM1ENV10FN01",
+      "label": "주차장 배기팬 전류",
+      "unit": "A",
+      "normal": 180.0,
+      "alarm_low": 120.0,
+      "deadband": 3.0,
+      "max_slew": 120.0
+    },
+    {
+      "tag": "BM1ENV10CQ01",
+      "kks": "BM1ENV10SN01",
+      "label": "주차장 CO 농도",
+      "unit": "ppm",
+      "normal": 8.0,
+      "alarm_high": 25.0,
+      "trip_high": 50.0,
+      "deadband": 0.4,
+      "max_slew": 8.0
+    },
+    {
+      "tag": "BM1ENV10CL01",
+      "kks": "BM1ENV10AP01",
+      "label": "집수정 수위",
+      "unit": "%",
+      "normal": 35.0,
+      "alarm_high": 75.0,
+      "trip_high": 90.0,
+      "deadband": 0.5,
+      "max_slew": 10.0
+    }
+  ],
+  "edges": [
+    {
+      "from": "BM1PWR10TR01",
+      "to": "BM1PWR10CB01",
+      "medium": "power",
+      "label": "저압 간선",
+      "lag": [
+        0.0,
+        0.2
+      ]
+    },
+    {
+      "from": "BM1PWR10CB01",
+      "to": "BM1PWR20CB01",
+      "medium": "power",
+      "label": "MCC 전원",
+      "lag": [
+        0.0,
+        0.2
+      ]
+    },
+    {
+      "from": "BM1PWR20CB01",
+      "to": "BM1CHW10AP01",
+      "medium": "power",
+      "label": "펌프 동력",
+      "lag": [
+        0.0,
+        0.5
+      ]
+    },
+    {
+      "from": "BM1PWR20CB01",
+      "to": "BM1ENV10FN01",
+      "medium": "power",
+      "label": "배기팬 동력",
+      "lag": [
+        0.0,
+        0.5
+      ]
+    },
+    {
+      "from": "BM1COR10CH01",
+      "to": "BM1COR10HX01",
+      "medium": "chilled_water",
+      "label": "1차 냉수",
+      "lag": [
+        1.0,
+        6.0
+      ]
+    },
+    {
+      "from": "BM1COR10HX01",
+      "to": "BM1CHW10AP01",
+      "medium": "hot_water",
+      "label": "냉온수 순환",
+      "lag": [
+        1.0,
+        5.0
+      ]
+    },
+    {
+      "from": "BM1CHW10AP01",
+      "to": "BM1CHW20AA02",
+      "medium": "hot_water",
+      "label": "공조 코일 공급",
+      "lag": [
+        0.4,
+        2.5
+      ]
+    },
+    {
+      "from": "BM1CHW10AP01",
+      "to": "BM1CHW20AA03",
+      "medium": "hot_water",
+      "label": "우회 공급",
+      "lag": [
+        0.4,
+        2.5
+      ]
+    },
+    {
+      "from": "BM1CHW20AA02",
+      "to": "BM1AHU10AN01",
+      "medium": "hot_water",
+      "label": "AHU 냉수 코일",
+      "lag": [
+        2.0,
+        8.0
+      ],
+      "flow_tag": "BM1CHW20CF01"
+    },
+    {
+      "from": "BM1CHW20AA03",
+      "to": "BM1AHU10AN01",
+      "medium": "hot_water",
+      "label": "우회 냉수 코일",
+      "lag": [
+        2.0,
+        8.0
+      ]
+    },
+    {
+      "from": "BM1AHU10AN01",
+      "to": "BM1AHU10VV01",
+      "medium": "airflow",
+      "label": "주덕트 급기",
+      "lag": [
+        1.0,
+        7.0
+      ]
+    },
+    {
+      "from": "BM1ENV10FN01",
+      "to": "BM1ENV10SN01",
+      "medium": "airflow",
+      "label": "주차장 환기",
+      "lag": [
+        2.0,
+        12.0
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "id": "OPC-001",
+      "from": "BM1PWR20CB01",
+      "to": "BM1CHW10AP01",
+      "out_bbox": [
+        0.882,
+        0.13,
+        0.988,
+        0.23
+      ],
+      "in_bbox": [
+        0.012,
+        0.13,
+        0.118,
+        0.23
+      ]
+    },
+    {
+      "id": "OPC-002",
+      "from": "BM1PWR20CB01",
+      "to": "BM1ENV10FN01",
+      "out_bbox": [
+        0.882,
+        0.31,
+        0.988,
+        0.41000000000000003
+      ],
+      "in_bbox": [
+        0.012,
+        0.31,
+        0.118,
+        0.41000000000000003
+      ]
+    },
+    {
+      "id": "OPC-003",
+      "from": "BM1COR10HX01",
+      "to": "BM1CHW10AP01",
+      "out_bbox": [
+        0.882,
+        0.49,
+        0.988,
+        0.59
+      ],
+      "in_bbox": [
+        0.012,
+        0.49,
+        0.118,
+        0.59
+      ]
+    },
+    {
+      "id": "OPC-004",
+      "from": "BM1CHW20AA02",
+      "to": "BM1AHU10AN01",
+      "out_bbox": [
+        0.882,
+        0.13,
+        0.988,
+        0.23
+      ],
+      "in_bbox": [
+        0.012,
+        0.13,
+        0.118,
+        0.23
+      ]
+    },
+    {
+      "id": "OPC-005",
+      "from": "BM1CHW20AA03",
+      "to": "BM1AHU10AN01",
+      "out_bbox": [
+        0.882,
+        0.31,
+        0.988,
+        0.41000000000000003
+      ],
+      "in_bbox": [
+        0.012,
+        0.31,
+        0.118,
+        0.41000000000000003
+      ]
+    }
+  ],
+  "voting": [
+    {
+      "tag": "BM1AHU10CP01",
+      "logic": "2oo3",
+      "channels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "tolerance": 12.0
+    }
+  ],
+  "moc": [
+    {
+      "moc_no": "MOP-2026-4104",
+      "kks": "BM1CHW10AP01",
+      "tag": "BM1CHW10CP01",
+      "param": "alarm_high",
+      "old": 3.8,
+      "new": 4.2,
+      "unit": "bar",
+      "design_limit": 4.8,
+      "approved_by": "FE-402",
+      "approved_on": "2026-11-03",
+      "status": "approved",
+      "reason": "동계 난방·가압 펌프 양정 상향에 따른 펌프 토출압 경보 기준 조정"
+    }
+  ],
+  "personnel": [
+    {
+      "id": "BM-201",
+      "name": "김시설",
+      "role": "시설팀장",
+      "authorized_sectors": [
+        "*"
+      ]
+    },
+    {
+      "id": "FE-402",
+      "name": "오준석",
+      "role": "건축기계 책임자",
+      "authorized_sectors": [
+        "arch_struct",
+        "hvac_ahu",
+        "chilled_plumb"
+      ]
+    },
+    {
+      "id": "FE-418",
+      "name": "한수진",
+      "role": "전기·BMS 책임자",
+      "authorized_sectors": [
+        "bms_power",
+        "safety_env"
+      ]
+    },
+    {
+      "id": "FE-405",
+      "name": "이현장",
+      "role": "설비 기사",
+      "authorized_sectors": [
+        "*"
+      ]
+    }
+  ],
+  "aop": [
+    {
+      "id": "SOP-402-AHU",
+      "title": "공조기 급기 온도 상승 · 냉온수 조절밸브 고착",
+      "sectors": [
+        "hvac_ahu",
+        "chilled_plumb"
+      ],
+      "triggers": [
+        "BM1AHU10CT01",
+        "BM1CHW20CG02"
+      ],
+      "steps": [
+        "냉온수 우회밸브를 열어 코일 유량을 회복한다",
+        "조절밸브 액추에이터를 점검한다"
+      ],
+      "risk_actions": [
+        "냉온수 우회밸브 개방"
+      ],
+      "high_risk": true
+    },
+    {
+      "id": "SOP-402-DUC",
+      "title": "공조기 덕트 정압 전송기 편차",
+      "sectors": [
+        "hvac_ahu"
+      ],
+      "triggers": [
+        "BM1AHU10CP01"
+      ],
+      "steps": [
+        "덕트 정압 전송기 채널 편차 보정 및 현장 차압계 확인"
+      ],
+      "risk_actions": [],
+      "high_risk": false
+    },
+    {
+      "id": "SOP-401-COR",
+      "title": "급수 부스터 · 코어 열원 이상 (고위험)",
+      "sectors": [
+        "arch_struct",
+        "bms_power"
+      ],
+      "triggers": [
+        "BM1PWR20CE01"
+      ],
+      "steps": [
+        "동력 MCC 차단기 과전류 원인을 현장 점검하고 예비 계통으로 절체한다"
+      ],
+      "risk_actions": [
+        "MCC 주간선 차단"
+      ],
+      "high_risk": true
+    },
+    {
+      "id": "SOP-405-ENV",
+      "title": "주차장 배기팬 전류 저하 · 실내 CO 상승 선행 경보",
+      "sectors": [
+        "safety_env"
+      ],
+      "triggers": [
+        "BM1ENV10CE01",
+        "BM1ENV10CQ01"
+      ],
+      "steps": [
+        "예비 배기팬을 기동하고 급기 댐퍼를 전면 개방한다"
+      ],
+      "risk_actions": [],
+      "high_risk": false
+    },
+    {
+      "id": "SOP-COM-FLT",
+      "title": "BMS 계측값 고정 (동결)",
+      "sectors": [
+        "*"
+      ],
+      "triggers": [],
+      "steps": [
+        "고정된 BMS 포인트를 감시 제외 후 현장 점검"
+      ],
+      "risk_actions": [],
+      "high_risk": false,
+      "role": "flatline"
+    },
+    {
+      "id": "SOP-COM-SPK",
+      "title": "순간 잡음 (스파이크)",
+      "sectors": [
+        "*"
+      ],
+      "triggers": [],
+      "steps": [
+        "잡음 필터링 후 배선 접지 점검"
+      ],
+      "risk_actions": [],
+      "high_risk": false,
+      "role": "spike"
+    }
+  ],
+  "a0_drawings": [],
+  "interlocks": [
+    {
+      "aop_id": "SOP-402-AHU",
+      "target": "BM1CHW20AA02",
+      "fault": "VALVE_STUCK_LOW",
+      "steps": [
+        {
+          "no": 1,
+          "req_depth": -1,
+          "kks": "BM1CHW10AP01",
+          "check": {
+            "kind": "below",
+            "tag": "BM1CHW10CP01",
+            "value": 4.5
+          },
+          "text": "상류 순환펌프 토출압 4.5 bar 이하 확인"
+        },
+        {
+          "no": 2,
+          "req_depth": 0,
+          "kks": "BM1CHW20AA03",
+          "check": {
+            "kind": "at_least",
+            "tag": "BM1CHW20CG03",
+            "value": 50.0
+          },
+          "text": "우회밸브 50% 이상 개방 확인"
+        },
+        {
+          "no": 3,
+          "req_depth": 0,
+          "kks": "BM1CHW20AA02",
+          "check": {
+            "kind": "loto"
+          },
+          "text": "현장 LOTO 점검표 서명 확인"
+        }
+      ]
+    }
+  ],
+  "symbol_legend": [
+    {
+      "class": "pump",
+      "label": "펌프",
+      "shape": "원 + 삼각 받침 + 토출구",
+      "kinds": [
+        "pump"
+      ]
+    },
+    {
+      "class": "valve",
+      "label": "밸브",
+      "shape": "나비넥타이 (▷◁)",
+      "kinds": [
+        "valve"
+      ]
+    },
+    {
+      "class": "fan",
+      "label": "팬 · 공조기",
+      "shape": "원 + 날개",
+      "kinds": [
+        "fan",
+        "ahu",
+        "damper"
+      ]
+    },
+    {
+      "class": "exchanger",
+      "label": "열교환기 · 칠러",
+      "shape": "원 + 지그재그 관",
+      "kinds": [
+        "exchanger",
+        "chiller"
+      ]
+    },
+    {
+      "class": "vessel",
+      "label": "용기 · 탱크 · 헤드",
+      "shape": "세로 캡슐",
+      "kinds": [
+        "tank",
+        "manifold",
+        "sensor"
+      ]
+    },
+    {
+      "class": "breaker",
+      "label": "차단기 · 개폐기",
+      "shape": "사각 + X",
+      "kinds": [
+        "breaker"
+      ]
+    },
+    {
+      "class": "transformer",
+      "label": "변압기",
+      "shape": "겹친 원 두 개",
+      "kinds": [
+        "transformer"
+      ]
+    },
+    {
+      "class": "generator",
+      "label": "발전기",
+      "shape": "원 + 사인파",
+      "kinds": [
+        "generator"
+      ]
+    },
+    {
+      "class": "panel",
+      "label": "배전반 · 수신기 · 제어반",
+      "shape": "사각 + 가로줄",
+      "kinds": [
+        "panel"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-09-18",
+      "drawing": "PLB-403-CHW",
+      "kind": "revision",
+      "rev": "Rev.4",
+      "note": "공조 냉수 코일 밸브 사양 개정"
+    }
+  ],
+  "physics": {
+    "valve": "BM1CHW20AA02",
+    "bypass": "BM1CHW20AA03",
+    "tag_valve": "BM1CHW20CG02",
+    "tag_bypass": "BM1CHW20CG03",
+    "tag_flow": "BM1CHW20CF01",
+    "tag_pump": "BM1CHW10CP01",
+    "tag_hot": "BM1AHU10CT01",
+    "qd": 950.0,
+    "u0": 0.78,
+    "kb": 0.42,
+    "p0": 3.4,
+    "p_gain": 0.7,
+    "t0": 16.0,
+    "tin": 6.0,
+    "m": 12000.0,
+    "advection_ms": 4000,
+    "shown": [
+      "BM1CHW20CG02",
+      "BM1CHW20CG03",
+      "BM1CHW20CF01",
+      "BM1CHW10CP01",
+      "BM1AHU10CT01"
+    ],
+    "drift_tag": "BM1AHU10CP01",
+    "drift_bias": -110.0
+  }
+}

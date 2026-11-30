@@ -57,7 +57,7 @@ impl Family {
     /// 모델 폴더 이름으로
     pub fn of(model: &str) -> Option<Self> {
         match model {
-            "gocr" => Some(Self::Gocr),
+            "GravityOCR-KO" | "gocr" => Some(Self::Gocr),
             "zoro" => Some(Self::Zoro),
             _ => None,
         }

@@ -33,9 +33,22 @@ fn main() -> Result<()> {
         (Some("ensure"), _) => {
             let device = blueprint_core::ai::accel::select_device()?;
             let t = std::time::Instant::now();
+            blueprint_core::ai::prepare::ensure_all(&blueprint_core::ai::model_store::models_dir(), &mut log)?;
             pyramid::ensure(&blueprint_core::ai::model_store::models_dir(), &device, &mut log)?;
             println!("[피라미드] ensure · {:.1}s", t.elapsed().as_secs_f64());
             blueprint_core::ai::accel::finish_process(&device, 0);
+        }
+        (Some("prepare"), opt) => {
+            let dir_root = blueprint_core::ai::model_store::models_dir();
+            match opt {
+                Some(m) => {
+                    let canon = if m == "gocr" { "GravityOCR-KO" } else { m };
+                    blueprint_core::ai::prepare::prepare_model(&dir_root.join(canon), canon, &mut |done, total, item| {
+                        println!("[변환] {canon}: {}% ({item})", (done * 100 / total.max(1)).min(100));
+                    })?;
+                }
+                None => blueprint_core::ai::prepare::ensure_all(&dir_root, &mut log)?,
+            }
         }
         (Some("remove"), Some(model)) => {
             pyramid::remove(&model_dir(model))?;
@@ -66,26 +79,27 @@ fn main() -> Result<()> {
                 println!("[감사] {model} {dtype}: 텐서 {n} · 원본 대응 최대 상대오차 {worst:.5} · 같음 {same}/{n}");
             }
         }
-        (Some(model @ ("gocr" | "zoro")), plan) => {
-            let name = plan.unwrap_or(default_plan(model));
-            let plan = match model {
-                "gocr" => gocr_plan(name),
-                _ => zoro_plan(name),
+        (Some(model @ ("GravityOCR-KO" | "gocr" | "zoro")), plan) => {
+            let canon = if model == "gocr" { "GravityOCR-KO" } else { model };
+            let name = plan.unwrap_or(default_plan(canon));
+            let plan = match canon {
+                "zoro" => zoro_plan(name),
+                _ => gocr_plan(name),
             }
             .with_context(|| format!("모르는 배분: {name}"))?;
-            let corpus = pyramid::corpus(model == "zoro");
+            let corpus = pyramid::corpus(canon == "zoro");
             // 중요도 행렬: `--imatrix <파일>` (quant_screen imatrix 가 만듦). 없으면 균일 가중 탐색
             let imatrix = match flag(&args, "--imatrix") {
                 Some(p) => Some(std::sync::Arc::new(pyramid::load_imatrix(Path::new(&p))?)),
                 None => None,
             };
             let out = flag(&args, "--out").map(PathBuf::from);
-            let built = build(&model_dir(model), model, &plan, &corpus, imatrix, out.as_deref(), &mut log)?;
+            let built = build(&model_dir(canon), canon, &plan, &corpus, imatrix, out.as_deref(), &mut log)?;
             for b in &built {
                 println!("[피라미드] {} · {:.1} MB · {:?}", b.path.display(), b.bytes as f64 / 1048576.0, b.by_type.iter().map(|(t, n)| format!("{t} {:.1} MB", *n as f64 / 1048576.0)).collect::<Vec<_>>());
             }
         }
-        _ => bail!("사용법: pyramid <gocr|zoro> [배분] [--imatrix <파일>] [--out <폴더>] | reference <모델> <폴더> | audit <모델> | ensure | remove <모델>"),
+        _ => bail!("사용법: pyramid <GravityOCR-KO|zoro> [배분] [--imatrix <파일>] [--out <폴더>] | reference <모델> <폴더> | audit <모델> | prepare [모델] | ensure | remove <모델>"),
     }
     Ok(())
 }

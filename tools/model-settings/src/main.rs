@@ -2,9 +2,9 @@
 //!
 //!   blueprint-models status            모델 폴더와 모델 상태
 //!   blueprint-models import [이름...]   가져올 곳에서 가져오기 (이름이 없으면 없는 모델 모두)
-//!                                       zoro · gocr · siglip2 ← zoro-gravity, embed ← logis-center, stanza ← BLUEPRINT_STANZA_FROM
+//!                                       zoro · GravityOCR-KO ← zoro-gravity, embed ← logis-center, stanza ← BLUEPRINT_STANZA_FROM
 //!   blueprint-models import <이름> <폴더>  그 폴더(모델 폴더 자체)에서 가져오기. 예: import stanza ../stanza-onnx-export/onnx_final
-//!   blueprint-models download <이름>    Hugging Face 에서 내려받기
+//!   blueprint-models download <이름>    Hugging Face 에서 공식 원본 내려받기 (zoro, GravityOCR-KO, embed)
 
 use anyhow::{bail, Result};
 use blueprint_models::{download, import_auto, import_dir, import_missing, import_source, models_dir, status};
@@ -48,7 +48,7 @@ fn main() -> Result<()> {
             }
         }
         Some("download") => {
-            let Some(name) = args.get(1) else { bail!("내려받을 모델 이름을 주세요 (zoro, gocr, siglip2, embed)") };
+            let Some(name) = args.get(1) else { bail!("내려받을 모델 이름을 주세요 (zoro, GravityOCR-KO, embed)") };
             download(name, &mut |p| println!("[{:>3}%] {}", p.percent, p.message))?;
         }
         Some(other) => bail!("모르는 명령입니다: {other} (status · import · download)"),
