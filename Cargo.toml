@@ -5,16 +5,13 @@
 # 참고 구현: https://github.com/Qntology/zoro-gravity (5-Gate 파이프라인 · 가중치 상주 관리 · 앱 구조)
 
 [workspace]
-members = ["crates/blueprint-cpu-kernels", "core", "tools/model-settings", "app/src-tauri"]
+members = ["core", "tools/model-settings", "app/src-tauri"]
 resolver = "2"
 
 [patch.crates-io]
 # 포크의 candle-core · candle-nn 으로 바꿉니다. Qntology/candle-rocm-vulkan 통합 핀을 사용합니다.
-# 로컬 워킹트리로 바꾸려면 git 줄을 주석 처리하고 아래 path 줄의 주석을 푸세요.
 candle-core = { git = "https://github.com/Qntology/candle-rocm-vulkan", rev = "f73415d4d149d7949e8a6a94911af670e4e10f7f" }
 candle-nn = { git = "https://github.com/Qntology/candle-rocm-vulkan", rev = "f73415d4d149d7949e8a6a94911af670e4e10f7f" }
-# candle-core = { path = "../candle-rocm-vulkan/candle-core" }
-# candle-nn = { path = "../candle-rocm-vulkan/candle-nn" }
 
 [profile.dev]
 debug = 0
@@ -25,7 +22,7 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.candle-rocm]
 opt-level = 3
-[profile.dev.package.blueprint-cpu-kernels]
+[profile.dev.package.zoro-cpu-kernels]
 opt-level = 3
 
 [profile.release]

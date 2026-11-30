@@ -11,7 +11,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// 관제 대상 도메인 (실제 산업 도면 사용 순위 1~5위)
+/// 관제 대상 도메인 (실제 산업 도면 사용 순위 1~7위)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DomainMode {
@@ -27,19 +27,25 @@ pub enum DomainMode {
     /// 5위: 100MW 하이퍼스케일 AI 데이터센터 (DLC 수냉 GPU 클러스터)
     #[serde(rename = "aidc")]
     AiDataCenter,
+    /// 6위: 반도체 팹 · 클린룸 유틸리티 (SEMI 초순수 UPW · PCW · 특수가스 · 스크러버)
+    SemiconductorFab,
+    /// 7위: 정수 · 폐수 수처리 플랜트 (ISA 막여과 UF/RO · 오존 · 송수)
+    WaterPlant,
 }
 
 impl DomainMode {
     /// 산업 현장 도면 발행 · 사용 빈도 순위대로 정렬한 전체 도메인 목록
-    pub const ALL: [DomainMode; 5] = [
+    pub const ALL: [DomainMode; 7] = [
         DomainMode::BuildingMep,
         DomainMode::Electrical,
         DomainMode::FireSafety,
         DomainMode::PowerPlant,
         DomainMode::AiDataCenter,
+        DomainMode::SemiconductorFab,
+        DomainMode::WaterPlant,
     ];
 
-    /// 산업 도면 활용 비중 순위 (1~5위)
+    /// 산업 도면 활용 비중 순위 (1~7위)
     pub fn rank(self) -> u8 {
         match self {
             DomainMode::BuildingMep => 1,
@@ -47,17 +53,21 @@ impl DomainMode {
             DomainMode::FireSafety => 3,
             DomainMode::PowerPlant => 4,
             DomainMode::AiDataCenter => 5,
+            DomainMode::SemiconductorFab => 6,
+            DomainMode::WaterPlant => 7,
         }
     }
 
-    /// 산업 현장 도면 점유율 추정(%)
+    /// 산업 현장 도면 점유율 추정(%) (합계 100%)
     pub fn share_pct(self) -> u8 {
         match self {
-            DomainMode::BuildingMep => 35,
-            DomainMode::Electrical => 22,
-            DomainMode::FireSafety => 15,
-            DomainMode::PowerPlant => 13,
+            DomainMode::BuildingMep => 30,
+            DomainMode::Electrical => 18,
+            DomainMode::FireSafety => 14,
+            DomainMode::PowerPlant => 12,
             DomainMode::AiDataCenter => 10,
+            DomainMode::SemiconductorFab => 9,
+            DomainMode::WaterPlant => 7,
         }
     }
 
@@ -68,6 +78,8 @@ impl DomainMode {
             DomainMode::FireSafety => "fire_safety",
             DomainMode::PowerPlant => "power_plant",
             DomainMode::AiDataCenter => "aidc",
+            DomainMode::SemiconductorFab => "semiconductor_fab",
+            DomainMode::WaterPlant => "water_plant",
         }
     }
 
@@ -78,6 +90,8 @@ impl DomainMode {
             "fire_safety" | "fire" | "nfpa" | "sprinkler" => Some(DomainMode::FireSafety),
             "power_plant" | "plant" | "powerplant" => Some(DomainMode::PowerPlant),
             "aidc" | "ai_data_center" | "datacenter" => Some(DomainMode::AiDataCenter),
+            "semiconductor_fab" | "semiconductor" | "semi" | "fab" | "cleanroom" => Some(DomainMode::SemiconductorFab),
+            "water_plant" | "water" | "wastewater" | "wtp" => Some(DomainMode::WaterPlant),
             _ => None,
         }
     }
@@ -89,6 +103,8 @@ impl DomainMode {
             DomainMode::FireSafety => "소방 · 방재 설비",
             DomainMode::PowerPlant => "1.2GW 화력발전소",
             DomainMode::AiDataCenter => "100MW AI 데이터센터",
+            DomainMode::SemiconductorFab => "반도체 팹 · 클린룸",
+            DomainMode::WaterPlant => "정수 · 폐수 수처리",
         }
     }
 
@@ -100,6 +116,8 @@ impl DomainMode {
             DomainMode::FireSafety => include_str!("../fixtures/fire_safety_db.json"),
             DomainMode::PowerPlant => include_str!("../fixtures/synthetic_db.json"),
             DomainMode::AiDataCenter => include_str!("../fixtures/aidc_db.json"),
+            DomainMode::SemiconductorFab => include_str!("../fixtures/semiconductor_fab_db.json"),
+            DomainMode::WaterPlant => include_str!("../fixtures/water_plant_db.json"),
         }
     }
 
@@ -111,10 +129,12 @@ impl DomainMode {
             DomainMode::FireSafety => include_str!("../fixtures/fire_safety_scenarios.json"),
             DomainMode::PowerPlant => include_str!("../fixtures/plant_scenarios.json"),
             DomainMode::AiDataCenter => include_str!("../fixtures/aidc_scenarios.json"),
+            DomainMode::SemiconductorFab => include_str!("../fixtures/semiconductor_fab_scenarios.json"),
+            DomainMode::WaterPlant => include_str!("../fixtures/water_plant_scenarios.json"),
         }
     }
 
-    /// 시나리오 번호 머리 (`B` · `E` · `F` · `P` · `D`)
+    /// 시나리오 번호 머리 (`B` · `E` · `F` · `P` · `D` · `S` · `W`)
     pub fn scenario_prefix(self) -> &'static str {
         match self {
             DomainMode::BuildingMep => "B",
@@ -122,6 +142,8 @@ impl DomainMode {
             DomainMode::FireSafety => "F",
             DomainMode::PowerPlant => "P",
             DomainMode::AiDataCenter => "D",
+            DomainMode::SemiconductorFab => "S",
+            DomainMode::WaterPlant => "W",
         }
     }
 }

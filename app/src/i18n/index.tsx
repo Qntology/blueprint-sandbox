@@ -4,8 +4,9 @@ import { listen as rawListen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useState } from "react";
 import { applyLang, getLang, onLang, type Lang } from "./lang";
+import { translateText } from "./translate";
 
-export type { Lang } from "./lang";
+export { ALL_LANGS, type Lang } from "./lang";
 
 export function useLang(): Lang {
   const [lang, setLang] = useState(getLang());
@@ -17,7 +18,15 @@ export type T = (ko: string, en: string) => string;
 
 export function useT(): T {
   const lang = useLang();
-  return useCallback((ko: string, en: string) => (lang === "en" ? en : ko), [lang]);
+  return useCallback(
+    (ko: string, en: string) => {
+      if (lang === "ko") return ko;
+      if (lang === "en") return en;
+      const localized = translateText(ko, lang);
+      return localized !== ko ? localized : en;
+    },
+    [lang],
+  );
 }
 
 /** 백엔드의 화면 언어를 읽습니다 (첫 화면을 그리기 전에 한 번) */

@@ -349,7 +349,10 @@ fn main() -> Result<()> {
     std::fs::write("out/symbol_probe.json", serde_json::to_string_pretty(&out)?)?;
     println!("결과: out/symbol_probe.json");
     if save {
-        let path = models_dir().join("GravityOCR-KO").join(DICT_FILE);
+        let path = blueprint_core::ai::document::resolve_ocr_dir(&models_dir()).join(DICT_FILE);
+        if let Some(p) = path.parent() {
+            std::fs::create_dir_all(p)?;
+        }
         dict.save(&path)?;
         println!("사전 저장: {}", path.display());
     }

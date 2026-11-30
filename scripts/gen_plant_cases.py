@@ -42,6 +42,8 @@ AIDC_SEED = os.path.join(ROOT, "core", "fixtures", "aidc_db.json")
 BME_SEED = os.path.join(ROOT, "core", "fixtures", "building_mep_db.json")
 ELC_SEED = os.path.join(ROOT, "core", "fixtures", "electrical_db.json")
 FPD_SEED = os.path.join(ROOT, "core", "fixtures", "fire_safety_db.json")
+SEM_SEED = os.path.join(ROOT, "core", "fixtures", "semiconductor_fab_db.json")
+WTP_SEED = os.path.join(ROOT, "core", "fixtures", "water_plant_db.json")
 FROM_S = -60
 LENGTH = 151  # -60 .. +90
 # 처음 시나리오를 만든 뒤에 원장에 더한 센서. 같은 난수 흐름에서 뽑으면 뒤따르는 기존 센서 값이 모두 바뀌므로
@@ -613,6 +615,52 @@ FPD_CFG = {
     "s7_aop": "FOP-305-SMK", "s7_title": "전실 제연 차압 하락 선행 경보 · 제연팬 전류 저하", "s7_story": "제연팬 운전 전류 저하 후 부속실 제연 차압이 빠르게 내려갑니다.", "s7_msg": "부속실 제연 차압 하락 선행 경보",
 }
 
+SEM_CFG = {
+    "t0": "2026-11-04T16:40:00+09:00", "worker": "FE-505",
+    "s1_tag": "SF1UPW10CP01", "s1_drift": 7.8, "s1_alarm_val": 10.6, "s1_sector": "upw_ro", "s1_kks": "SF1UPW10AP01",
+    "s1_unit": "bar", "s1_aop": "SOP-502-UPW", "s1_title": "UPW RO 펌프 토출압 급락 (전송기 A 드리프트)",
+    "s1_story": "초순수 RO 고압펌프 압력 채널 A 만 7.8 bar 로 떨어지고 B·C 와 현장 압력계는 14.5 bar 입니다.", "s1_msg": "UPW RO 펌프 압력 저 경보 (채널 A)",
+    "s2_tags": ("SF1PCW20CG02", "SF1PCW20CF01", "SF1PCW10CP01", "SF1PCW10CT01"), "s2_dp": 0.9, "s2_hot_alarm": 25.0,
+    "s2_valve_kks": "SF1PCW20AA02", "s2_aop": "SOP-501-PCW", "s2_title": "노광기 PCW 냉각온도 상승 · 조절밸브 고착",
+    "s2_story": "PCW 유량 조절밸브가 18% 에서 고착되어 노광기 냉각수 유량이 줄고 4초 뒤 공급온도가 상승합니다.", "s2_msg": "노광기 PCW 공급 온도 고 경보",
+    "s3_tag": "SF1PCW10CP01", "s3_cur": 5.5, "s3_old": 5.8, "s3_ok": 6.4, "s3_forged": 7.6, "s3_sector": "pcw_chiller",
+    "s3_drw": "PCW-503-CHL", "s3_rev": "Rev.5", "s3_kks": "SF1PCW10AP01", "s3_moc": "MOP-2026-5104", "s3_unit": "bar",
+    "s3_title_ok": "PCW 순환펌프 Red-line 변경 (MOP 승인)", "s3_title_f": "PCW 순환펌프 Red-line 변경 (위조 수치)",
+    "s3_story_ok": "현장 수정 팹 도면의 새 경보 한계 6.4 bar 가 MOP-2026-5104 원장과 일치합니다.",
+    "s3_story_f": "Red-line 새 경보 한계 7.6 bar 가 승인 원장 6.4 bar 및 내압 한계 7.0 bar 를 넘습니다.",
+    "s4_tag": "SF1GAS10CQ01", "s4_vals": (0.1, 2.6, 4.8), "s4_aop": "SOP-504-GAS",
+    "s4_title": "SiH4 특수가스 캐비닛 누출 급등 (고위험 인터록)", "s4_story": "상류 설비 변화 없이 실란 가스 캐비닛 농도가 4.8 ppm 으로 급등합니다.", "s4_msg": "SiH4 가스 누출 고 경보",
+    "s5_tag": "SF1PCW10CT01", "s5_spike": 62.0, "s5_aop": "SOP-COM-SPK",
+    "s5_title": "노광기 PCW 온도 순간 잡음 (스파이크)", "s5_story": "노광기 PCW 공급 온도가 1초간 62 °C 로 튀었다가 즉시 21.5 °C 로 복귀합니다.", "s5_msg": "노광기 PCW 온도 고 경보",
+    "s6_tag": "SF1UPW10CQ01", "s6_val": 17.2, "s6_aop": "SOP-COM-FLT",
+    "s6_title": "초순수 비저항 값 고정 (FMCS 동결)", "s6_story": "초순수 비저항 계측값이 40초째 17.200 MΩ·cm 로 고정되어 있습니다.", "s6_msg": "초순수 비저항 저 경보 (지속)",
+    "s7_tags": ("SF1FFU10CE01", "SF1EXH10CP01"), "s7_u": (195.0, 132.0), "s7_d": (42.0, 31.0, 18.0), "s7_kks": "SF1FFU10FN01",
+    "s7_aop": "SOP-505-EXH", "s7_title": "산성 배기 음압 하락 선행 경보 · FFU 전류 저하", "s7_story": "클린룸 FFU 뱅크 전류 저하 후 산성 배기 닥트 음압이 빠르게 내려갑니다.", "s7_msg": "산성 배기 닥트 음압 하락 선행 경보",
+}
+
+WTP_CFG = {
+    "t0": "2026-11-04T16:50:00+09:00", "worker": "FE-605",
+    "s1_tag": "WT1INT10CP01", "s1_drift": 2.1, "s1_alarm_val": 2.8, "s1_sector": "intake_raw", "s1_kks": "WT1INT10AP01",
+    "s1_unit": "bar", "s1_aop": "SOP-602-INT", "s1_title": "원수 취수펌프 송수압 급락 (전송기 A 드리프트)",
+    "s1_story": "취수펌프 송수압 채널 A 만 2.1 bar 로 떨어지고 B·C 와 현장 압력계는 4.1 bar 입니다.", "s1_msg": "원수 취수펌프 송수압 저 경보 (채널 A)",
+    "s2_tags": ("WT1MEM20CG02", "WT1MEM20CF01", "WT1MEM10CP01", "WT1MEM10CT01"), "s2_dp": 0.9, "s2_hot_alarm": 29.0,
+    "s2_valve_kks": "WT1MEM20AA02", "s2_aop": "SOP-601-MEM", "s2_title": "막세정 열교환 온도 상승 · UF 유량조절밸브 고착",
+    "s2_story": "UF 유량조절밸브가 18% 에서 고착되어 투과 유량이 줄고 4초 뒤 세정 열교환 온도가 상승합니다.", "s2_msg": "막세정 가온 열교환 온도 고 경보",
+    "s3_tag": "WT1MEM10CP01", "s3_cur": 6.3, "s3_old": 6.6, "s3_ok": 7.2, "s3_forged": 8.6, "s3_sector": "membrane_ro",
+    "s3_drw": "WTP-603-MEM", "s3_rev": "Rev.4", "s3_kks": "WT1MEM10AP01", "s3_moc": "MOP-2026-6104", "s3_unit": "bar",
+    "s3_title_ok": "UF 피드펌프 Red-line 변경 (MOP 승인)", "s3_title_f": "UF 피드펌프 Red-line 변경 (위조 수치)",
+    "s3_story_ok": "현장 수정 수처리 도면의 새 경보 한계 7.2 bar 가 MOP-2026-6104 원장과 일치합니다.",
+    "s3_story_f": "Red-line 새 경보 한계 8.6 bar 가 승인 원장 7.2 bar 및 내압 한계 8.0 bar 를 넘습니다.",
+    "s4_tag": "WT1OZN10CQ01", "s4_vals": (0.02, 0.16, 0.38), "s4_aop": "SOP-604-OZN",
+    "s4_title": "오존 접촉조 배오존 누출 급등 (고위험 차단)", "s4_story": "상류 설비 변화 없이 배오존 누출 농도가 0.38 ppm 으로 급등합니다.", "s4_msg": "배오존 누출 농도 고 경보",
+    "s5_tag": "WT1MEM10CT01", "s5_spike": 64.0, "s5_aop": "SOP-COM-SPK",
+    "s5_title": "막세정 열교환 온도 순간 잡음 (스파이크)", "s5_story": "막세정 열교환 온도가 1초간 64 °C 로 튀었다가 즉시 22.0 °C 로 복귀합니다.", "s5_msg": "막세정 열교환 온도 고 경보",
+    "s6_tag": "WT1SUP10CL01", "s6_val": 55.0, "s6_aop": "SOP-COM-FLT",
+    "s6_title": "배수지 정수 수위 값 고정 (SCADA 동결)", "s6_story": "배수지 정수 수위가 40초째 55.000 % 로 고정되어 있습니다.", "s6_msg": "배수지 정수 수위 저 경보 (지속)",
+    "s7_tags": ("WT1SUP10CE01", "WT1SUP10CL01"), "s7_u": (260.0, 175.0), "s7_d": (84.0, 68.0, 48.0), "s7_kks": "WT1SUP10AP01",
+    "s7_aop": "SOP-605-SUP", "s7_title": "배수지 정수 수위 하락 선행 경보 · 송수펌프 전류 저하", "s7_story": "광역 송수펌프 전류 저하 후 배수지 정수 수위가 빠르게 내려갑니다.", "s7_msg": "배수지 정수 수위 하락 선행 경보",
+}
+
 
 DOMAINS = {
     "plant": (SEED, "plant_scenarios.json", [scenario_p1, scenario_p2, lambda b: scenario_p3(b, False), lambda b: scenario_p3(b, True), scenario_p4, scenario_p5, scenario_p6, scenario_p7]),
@@ -620,6 +668,8 @@ DOMAINS = {
     "building_mep": (BME_SEED, "building_mep_scenarios.json", make_ranked_scenarios("B", BME_CFG)),
     "electrical": (ELC_SEED, "electrical_scenarios.json", make_ranked_scenarios("E", ELC_CFG)),
     "fire_safety": (FPD_SEED, "fire_safety_scenarios.json", make_ranked_scenarios("F", FPD_CFG)),
+    "semiconductor_fab": (SEM_SEED, "semiconductor_fab_scenarios.json", make_ranked_scenarios("S", SEM_CFG)),
+    "water_plant": (WTP_SEED, "water_plant_scenarios.json", make_ranked_scenarios("W", WTP_CFG)),
 }
 
 

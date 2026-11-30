@@ -52,8 +52,8 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent, State, Window};
 const CONSOLE: &str = "console";
 const FIELD: &str = "field";
 
-/// 마스터 도면 (사전 인덱싱한 발전소 P&ID 5장 · AI 데이터센터 MEP · SLD 5장). 도면 뷰가 이 이미지 위에 설비 상자를 얹습니다.
-const DRAWINGS: [(&str, &[u8]); 10] = [
+/// 마스터 도면 (7개 도메인 35장: 발전소 P&ID · AI 데이터센터 · 건축 MEP · 전기 · 소방 · 반도체 팹 · 정수/수처리). 도면 뷰가 이 이미지 위에 설비 상자를 얹습니다.
+const DRAWINGS: [(&str, &[u8]); 35] = [
     ("PID-101-HAD", include_bytes!("../../../core/fixtures/drawings/PID-101-HAD.png")),
     ("PID-102-MAA", include_bytes!("../../../core/fixtures/drawings/PID-102-MAA.png")),
     ("PID-103-LAB", include_bytes!("../../../core/fixtures/drawings/PID-103-LAB.png")),
@@ -64,10 +64,35 @@ const DRAWINGS: [(&str, &[u8]); 10] = [
     ("MEP-103-CDU", include_bytes!("../../../core/fixtures/drawings/MEP-103-CDU.png")),
     ("SLD-104-PWR", include_bytes!("../../../core/fixtures/drawings/SLD-104-PWR.png")),
     ("MEP-105-CHL", include_bytes!("../../../core/fixtures/drawings/MEP-105-CHL.png")),
+    ("ARC-401-COR", include_bytes!("../../../core/fixtures/drawings/ARC-401-COR.png")),
+    ("HVC-402-AHU", include_bytes!("../../../core/fixtures/drawings/HVC-402-AHU.png")),
+    ("PLB-403-CHW", include_bytes!("../../../core/fixtures/drawings/PLB-403-CHW.png")),
+    ("BMS-404-PWR", include_bytes!("../../../core/fixtures/drawings/BMS-404-PWR.png")),
+    ("ENV-405-FAN", include_bytes!("../../../core/fixtures/drawings/ENV-405-FAN.png")),
+    ("SLD-201-HV", include_bytes!("../../../core/fixtures/drawings/SLD-201-HV.png")),
+    ("SLD-202-SWG", include_bytes!("../../../core/fixtures/drawings/SLD-202-SWG.png")),
+    ("WIR-203-MCC", include_bytes!("../../../core/fixtures/drawings/WIR-203-MCC.png")),
+    ("WIR-204-PNL", include_bytes!("../../../core/fixtures/drawings/WIR-204-PNL.png")),
+    ("SLD-205-EMG", include_bytes!("../../../core/fixtures/drawings/SLD-205-EMG.png")),
+    ("FPD-301-PMP", include_bytes!("../../../core/fixtures/drawings/FPD-301-PMP.png")),
+    ("FPD-302-SPR", include_bytes!("../../../core/fixtures/drawings/FPD-302-SPR.png")),
+    ("FPD-303-HYD", include_bytes!("../../../core/fixtures/drawings/FPD-303-HYD.png")),
+    ("FAD-304-ALM", include_bytes!("../../../core/fixtures/drawings/FAD-304-ALM.png")),
+    ("FSD-305-SMK", include_bytes!("../../../core/fixtures/drawings/FSD-305-SMK.png")),
+    ("UPW-501-RO", include_bytes!("../../../core/fixtures/drawings/UPW-501-RO.png")),
+    ("FFU-502-CLN", include_bytes!("../../../core/fixtures/drawings/FFU-502-CLN.png")),
+    ("PCW-503-CHL", include_bytes!("../../../core/fixtures/drawings/PCW-503-CHL.png")),
+    ("GAS-504-BKR", include_bytes!("../../../core/fixtures/drawings/GAS-504-BKR.png")),
+    ("EXH-505-SCB", include_bytes!("../../../core/fixtures/drawings/EXH-505-SCB.png")),
+    ("WTP-601-INT", include_bytes!("../../../core/fixtures/drawings/WTP-601-INT.png")),
+    ("WTP-602-SED", include_bytes!("../../../core/fixtures/drawings/WTP-602-SED.png")),
+    ("WTP-603-MEM", include_bytes!("../../../core/fixtures/drawings/WTP-603-MEM.png")),
+    ("WTP-604-OZN", include_bytes!("../../../core/fixtures/drawings/WTP-604-OZN.png")),
+    ("WTP-605-SUP", include_bytes!("../../../core/fixtures/drawings/WTP-605-SUP.png")),
 ];
 
 /// 영어 화면용 도면 (같은 배치 · 같은 좌표, 글만 영어. `python scripts/gen_pid_drawings.py --lang en` 이 만듭니다)
-const DRAWINGS_EN: [(&str, &[u8]); 10] = [
+const DRAWINGS_EN: [(&str, &[u8]); 35] = [
     ("PID-101-HAD", include_bytes!("../../../core/fixtures/drawings/en/PID-101-HAD.png")),
     ("PID-102-MAA", include_bytes!("../../../core/fixtures/drawings/en/PID-102-MAA.png")),
     ("PID-103-LAB", include_bytes!("../../../core/fixtures/drawings/en/PID-103-LAB.png")),
@@ -78,10 +103,35 @@ const DRAWINGS_EN: [(&str, &[u8]); 10] = [
     ("MEP-103-CDU", include_bytes!("../../../core/fixtures/drawings/en/MEP-103-CDU.png")),
     ("SLD-104-PWR", include_bytes!("../../../core/fixtures/drawings/en/SLD-104-PWR.png")),
     ("MEP-105-CHL", include_bytes!("../../../core/fixtures/drawings/en/MEP-105-CHL.png")),
+    ("ARC-401-COR", include_bytes!("../../../core/fixtures/drawings/en/ARC-401-COR.png")),
+    ("HVC-402-AHU", include_bytes!("../../../core/fixtures/drawings/en/HVC-402-AHU.png")),
+    ("PLB-403-CHW", include_bytes!("../../../core/fixtures/drawings/en/PLB-403-CHW.png")),
+    ("BMS-404-PWR", include_bytes!("../../../core/fixtures/drawings/en/BMS-404-PWR.png")),
+    ("ENV-405-FAN", include_bytes!("../../../core/fixtures/drawings/en/ENV-405-FAN.png")),
+    ("SLD-201-HV", include_bytes!("../../../core/fixtures/drawings/en/SLD-201-HV.png")),
+    ("SLD-202-SWG", include_bytes!("../../../core/fixtures/drawings/en/SLD-202-SWG.png")),
+    ("WIR-203-MCC", include_bytes!("../../../core/fixtures/drawings/en/WIR-203-MCC.png")),
+    ("WIR-204-PNL", include_bytes!("../../../core/fixtures/drawings/en/WIR-204-PNL.png")),
+    ("SLD-205-EMG", include_bytes!("../../../core/fixtures/drawings/en/SLD-205-EMG.png")),
+    ("FPD-301-PMP", include_bytes!("../../../core/fixtures/drawings/en/FPD-301-PMP.png")),
+    ("FPD-302-SPR", include_bytes!("../../../core/fixtures/drawings/en/FPD-302-SPR.png")),
+    ("FPD-303-HYD", include_bytes!("../../../core/fixtures/drawings/en/FPD-303-HYD.png")),
+    ("FAD-304-ALM", include_bytes!("../../../core/fixtures/drawings/en/FAD-304-ALM.png")),
+    ("FSD-305-SMK", include_bytes!("../../../core/fixtures/drawings/en/FSD-305-SMK.png")),
+    ("UPW-501-RO", include_bytes!("../../../core/fixtures/drawings/en/UPW-501-RO.png")),
+    ("FFU-502-CLN", include_bytes!("../../../core/fixtures/drawings/en/FFU-502-CLN.png")),
+    ("PCW-503-CHL", include_bytes!("../../../core/fixtures/drawings/en/PCW-503-CHL.png")),
+    ("GAS-504-BKR", include_bytes!("../../../core/fixtures/drawings/en/GAS-504-BKR.png")),
+    ("EXH-505-SCB", include_bytes!("../../../core/fixtures/drawings/en/EXH-505-SCB.png")),
+    ("WTP-601-INT", include_bytes!("../../../core/fixtures/drawings/en/WTP-601-INT.png")),
+    ("WTP-602-SED", include_bytes!("../../../core/fixtures/drawings/en/WTP-602-SED.png")),
+    ("WTP-603-MEM", include_bytes!("../../../core/fixtures/drawings/en/WTP-603-MEM.png")),
+    ("WTP-604-OZN", include_bytes!("../../../core/fixtures/drawings/en/WTP-604-OZN.png")),
+    ("WTP-605-SUP", include_bytes!("../../../core/fixtures/drawings/en/WTP-605-SUP.png")),
 ];
 
 /// 도면 생성기가 그린 배관 꺾은선 (정규화 좌표). 도면 뷰의 흐름 오버레이가 이미지와 같은 선을 따라 그립니다.
-const DRAWING_META: [&str; 10] = [
+const DRAWING_META: [&str; 35] = [
     include_str!("../../../core/fixtures/drawings/PID-101-HAD.json"),
     include_str!("../../../core/fixtures/drawings/PID-102-MAA.json"),
     include_str!("../../../core/fixtures/drawings/PID-103-LAB.json"),
@@ -92,6 +142,31 @@ const DRAWING_META: [&str; 10] = [
     include_str!("../../../core/fixtures/drawings/MEP-103-CDU.json"),
     include_str!("../../../core/fixtures/drawings/SLD-104-PWR.json"),
     include_str!("../../../core/fixtures/drawings/MEP-105-CHL.json"),
+    include_str!("../../../core/fixtures/drawings/ARC-401-COR.json"),
+    include_str!("../../../core/fixtures/drawings/HVC-402-AHU.json"),
+    include_str!("../../../core/fixtures/drawings/PLB-403-CHW.json"),
+    include_str!("../../../core/fixtures/drawings/BMS-404-PWR.json"),
+    include_str!("../../../core/fixtures/drawings/ENV-405-FAN.json"),
+    include_str!("../../../core/fixtures/drawings/SLD-201-HV.json"),
+    include_str!("../../../core/fixtures/drawings/SLD-202-SWG.json"),
+    include_str!("../../../core/fixtures/drawings/WIR-203-MCC.json"),
+    include_str!("../../../core/fixtures/drawings/WIR-204-PNL.json"),
+    include_str!("../../../core/fixtures/drawings/SLD-205-EMG.json"),
+    include_str!("../../../core/fixtures/drawings/FPD-301-PMP.json"),
+    include_str!("../../../core/fixtures/drawings/FPD-302-SPR.json"),
+    include_str!("../../../core/fixtures/drawings/FPD-303-HYD.json"),
+    include_str!("../../../core/fixtures/drawings/FAD-304-ALM.json"),
+    include_str!("../../../core/fixtures/drawings/FSD-305-SMK.json"),
+    include_str!("../../../core/fixtures/drawings/UPW-501-RO.json"),
+    include_str!("../../../core/fixtures/drawings/FFU-502-CLN.json"),
+    include_str!("../../../core/fixtures/drawings/PCW-503-CHL.json"),
+    include_str!("../../../core/fixtures/drawings/GAS-504-BKR.json"),
+    include_str!("../../../core/fixtures/drawings/EXH-505-SCB.json"),
+    include_str!("../../../core/fixtures/drawings/WTP-601-INT.json"),
+    include_str!("../../../core/fixtures/drawings/WTP-602-SED.json"),
+    include_str!("../../../core/fixtures/drawings/WTP-603-MEM.json"),
+    include_str!("../../../core/fixtures/drawings/WTP-604-OZN.json"),
+    include_str!("../../../core/fixtures/drawings/WTP-605-SUP.json"),
 ];
 
 /// A0 종합 도면 (Part 8-4): 배치 · 격자 타일 · 설비마다 A0 좌표와 든 타일
@@ -317,7 +392,7 @@ fn import_model(window: Window, app: AppHandle, model_name: String) -> Result<St
     console_only(&window)?;
     let model = entry(&model_name).ok_or_else(|| format!("모르는 모델입니다: {model_name}"))?;
     let r = import_auto(model.name).map_err(|e| format!("{e:#}"))?;
-    if matches!(model.name, "zoro" | "GravityOCR-KO") {
+    if matches!(model.name, "zoro" | "GravityOCR-KO" | "GravityOCR") {
         let dir = models_dir().join(model.name);
         if !blueprint_models::runtime_ready(&dir, model) {
             blueprint_core::ai::prepare::prepare_model(&dir, model.name, &mut |_, _, _| {}).map_err(|e| format!("{e:#}"))?;
@@ -338,7 +413,7 @@ fn ensure_models(window: Window, app: AppHandle) -> Result<(), String> {
         match import_auto(s.entry.name) {
             Ok(_) => {
                 search_changed |= matches!(s.entry.name, "embed" | "stanza");
-                if matches!(s.entry.name, "zoro" | "GravityOCR-KO") {
+                if matches!(s.entry.name, "zoro" | "GravityOCR-KO" | "GravityOCR") {
                     let dir = models_dir().join(s.entry.name);
                     if !blueprint_models::runtime_ready(&dir, s.entry) {
                         if let Err(e) = blueprint_core::ai::prepare::prepare_model(&dir, s.entry.name, &mut |_, _, _| {}) {
@@ -375,7 +450,7 @@ fn download_model(window: Window, app: AppHandle, jobs: State<'_, Jobs>, model_n
     }
     std::thread::spawn(move || {
         let state = app.state::<Jobs>();
-        let needs_prepare = matches!(model.name, "zoro" | "GravityOCR-KO");
+        let needs_prepare = matches!(model.name, "zoro" | "GravityOCR-KO" | "GravityOCR");
         let emit_progress = |percent: u32, message: String| {
             if let Some(job) = state.lock().get_mut(model.name) {
                 job.percent = percent;
@@ -580,8 +655,8 @@ fn plant_topology(window: Window, desk: State<'_, Desk>) -> Result<PlantDto, Str
 fn drawing_image(window: Window, id: String) -> Result<String, String> {
     console_only(&window)?;
     use base64::Engine as _;
-    let english = (i18n::current() == Lang::En).then(|| DRAWINGS_EN.iter().find(|(d, _)| *d == id)).flatten();
-    let (_, bytes) = english.or_else(|| DRAWINGS.iter().find(|(d, _)| *d == id)).ok_or_else(|| format!("도면이 없습니다: {id}"))?;
+    let non_korean = (i18n::current() != Lang::Ko).then(|| DRAWINGS_EN.iter().find(|(d, _)| *d == id)).flatten();
+    let (_, bytes) = non_korean.or_else(|| DRAWINGS.iter().find(|(d, _)| *d == id)).ok_or_else(|| format!("도면이 없습니다: {id}"))?;
     Ok(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 

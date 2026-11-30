@@ -89,7 +89,7 @@ fn load_inputs(dir: &Path) -> Result<(Vec<Value>, Vec<GocrInput>)> {
         .iter()
         .map(|c| {
             let img = image::open(dir.join(c["image"].as_str().unwrap()))?.to_rgb8();
-            Ok(GocrInput { image: gocr_prepare(&img, 14, 2)?, prompt: c["prompt"].as_str().unwrap().to_string() })
+            Ok(GocrInput::new(gocr_prepare(&img, 14, 2)?, c["prompt"].as_str().unwrap()))
         })
         .collect::<Result<Vec<_>>>()?;
     Ok((list, inputs))
@@ -218,7 +218,7 @@ fn collect_imatrix(model: &str, out: &Path, sources: &[String]) -> Result<()> {
             for s in samples {
                 let img = image::open(dir.join(s["image"].as_str().unwrap()))?.to_rgb8();
                 let prompt = if s["prompt"] == "table" { "Table Recognition:" } else { "Text Recognition:" };
-                inputs.push(GocrInput { image: gocr_prepare(&img, 14, 2)?, prompt: prompt.to_string() });
+                inputs.push(GocrInput::new(gocr_prepare(&img, 14, 2)?, prompt));
             }
         }
         let e = open("q8", res.clone(), false, None)?;

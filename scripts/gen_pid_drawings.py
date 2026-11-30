@@ -41,6 +41,8 @@ AIDC_SEED = os.path.join(ROOT, "core", "fixtures", "aidc_db.json")
 BME_SEED = os.path.join(ROOT, "core", "fixtures", "building_mep_db.json")
 ELC_SEED = os.path.join(ROOT, "core", "fixtures", "electrical_db.json")
 FPD_SEED = os.path.join(ROOT, "core", "fixtures", "fire_safety_db.json")
+SEM_SEED = os.path.join(ROOT, "core", "fixtures", "semiconductor_fab_db.json")
+WTP_SEED = os.path.join(ROOT, "core", "fixtures", "water_plant_db.json")
 
 FONT_DIR = r"C:\Windows\Fonts" if os.name == "nt" else "/usr/share/fonts"
 GOTHIC = os.path.join(FONT_DIR, "malgun.ttf")
@@ -237,6 +239,64 @@ DOMAINS = {
                 "3. Synthetic test drawing (#3 Fire Protection & Alarm), unrelated to any real building.",
             ],
             "code_head": "NFPA",
+            "trip_head": "Trip limit",
+        },
+    },
+    "semiconductor_fab": {
+        "seed": SEM_SEED,
+        "scenarios": "semiconductor_fab_scenarios.json",
+        "guide": [
+            "1. 모든 팹 설비 코드는 SEMI 12자리 규격(SF1...)을 따른다. 센서 태그의 C 다음 글자는 측정 종류를 뜻한다.",
+            "2. 실선은 초순수(UPW)·PCW 냉각수, 점선은 GMS 가스 인터록·전원, 일점쇄선은 클린룸 배기·차압을 나타낸다.",
+            "3. 이 도면은 합성 시험용(산업 도면 6위 반도체 팹·클린룸)이며 실제 팹 설비와 관계가 없다.",
+        ],
+        "code_head": "SEMI",
+        "trip_head": "차단한계",
+        "card_code": "SEMI 코드",
+        "card_sub": "Fab-1 클린룸 · 초순수 유틸리티 · 현장 순시 기록 (합성)",
+        "card_guide": [
+            "1. 점검표는 순시 직후 작성하고 FMCS 중앙제어실로 전송한다.",
+            "2. 현장 압력·온도 게이지 실측값을 그대로 기입한다.",
+            "3. 특수가스·PCW 차단 시 PTW 및 LOTO 잠금표지를 확인한다.",
+        ],
+        "card_memo": ["현장 PCW 압력계 정상", "FMCS 표시와 다름"],
+        "a0_note": "초순수 RO · 클린룸 FFU · PCW 냉각 · 특수가스 · 스크러버 종합도입니다.",
+        "en": {
+            "guide": [
+                "1. All fab equipment codes follow the 12-char SEMI format (SF1...). The letter after C indicates quantity.",
+                "2. Solid: UPW & PCW coolant, dotted: GMS interlock & power, dash-dot: cleanroom exhaust.",
+                "3. Synthetic test drawing (#6 Semiconductor Fab Utilities), unrelated to any real fab.",
+            ],
+            "code_head": "SEMI",
+            "trip_head": "Trip limit",
+        },
+    },
+    "water_plant": {
+        "seed": WTP_SEED,
+        "scenarios": "water_plant_scenarios.json",
+        "guide": [
+            "1. 모든 수처리 설비 코드는 ISA 12자리 규격(WT1...)을 따른다. 센서 태그의 C 다음 글자는 측정 종류를 뜻한다.",
+            "2. 실선은 원수·UF 여과·송수 본관, 점선은 오존 인터록 신호·전원을 나타낸다.",
+            "3. 이 도면은 합성 시험용(산업 도면 7위 정수·폐수 수처리)이며 실제 정수장과 관계가 없다.",
+        ],
+        "code_head": "ISA",
+        "trip_head": "정지한계",
+        "card_code": "ISA 코드",
+        "card_sub": "제1광역 고도정수 · 폐수처리장 · 현장 순시 기록 (합성)",
+        "card_guide": [
+            "1. 점검표는 순시 직후 작성하고 수운영 중앙제어실로 전송한다.",
+            "2. 현장 아날로그 압력·수위 실측값을 그대로 기입한다.",
+            "3. 막여과·오존 설비 차단 시 PTW 및 LOTO 잠금표지를 확인한다.",
+        ],
+        "card_memo": ["현장 UF 압력계 정상", "SCADA 표시와 다름"],
+        "a0_note": "취수 · 응집침전 · 막여과 UF · 오존소독 · 광역송수 종합도입니다.",
+        "en": {
+            "guide": [
+                "1. All water plant codes follow the 12-char ISA format (WT1...). The letter after C indicates quantity.",
+                "2. Solid: raw, UF permeate & supply mains, dotted: ozone interlock signal & power.",
+                "3. Synthetic test drawing (#7 Water & Wastewater Plant), unrelated to any real utility.",
+            ],
+            "code_head": "ISA",
             "trip_head": "Trip limit",
         },
     },

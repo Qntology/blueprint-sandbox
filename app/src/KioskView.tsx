@@ -375,7 +375,11 @@ export function KioskView() {
           ? { id: "FE-205", kks: "EL1MCC10AP01", tag: t("EL1MCC10CP01 (모르면 비워 두세요)", "EL1MCC10CP01 (leave blank if unknown)"), moc: "MOP-2026-2104", old: "3.5", now: "3.9", unit: "bar" }
           : mode === "fire_safety"
             ? { id: "FE-305", kks: "FP1PMP10AP01", tag: t("FP1PMP10CP01 (모르면 비워 두세요)", "FP1PMP10CP01 (leave blank if unknown)"), moc: "MOP-2026-3104", old: "9.8", now: "10.6", unit: "bar" }
-            : { id: "E205", kks: "10MAA10ST001", tag: t("10MAA10CP001 (모르면 비워 두세요)", "10MAA10CP001 (leave blank if unknown)"), moc: "MOC-2026-1104", old: "29.0", now: "31.0", unit: "MPa" };
+            : mode === "semiconductor_fab"
+              ? { id: "FE-505", kks: "SF1PCW10AP01", tag: t("SF1PCW10CP01 (모르면 비워 두세요)", "SF1PCW10CP01 (leave blank if unknown)"), moc: "MOP-2026-5104", old: "5.8", now: "6.4", unit: "bar" }
+              : mode === "water_plant"
+                ? { id: "FE-605", kks: "WT1MEM10AP01", tag: t("WT1MEM10CP01 (모르면 비워 두세요)", "WT1MEM10CP01 (leave blank if unknown)"), moc: "MOP-2026-6104", old: "6.6", now: "7.2", unit: "bar" }
+                : { id: "E205", kks: "10MAA10ST001", tag: t("10MAA10CP001 (모르면 비워 두세요)", "10MAA10CP001 (leave blank if unknown)"), moc: "MOC-2026-1104", old: "29.0", now: "31.0", unit: "MPa" };
   const example = (s: string) => t(`예: ${s}`, `e.g. ${s}`);
 
   return (
@@ -558,7 +562,11 @@ export function KioskView() {
                       ? t("예: 2층 알람밸브 2차측 드레인 압력 점검 중", "e.g. Checking 2F alarm valve secondary drain pressure")
                       : mode === "building_mep"
                         ? t("예: 공조기 AHU-01 필터 차압 점검 중", "e.g. Checking AHU-01 filter differential pressure")
-                        : t("예: 1층 윤활유 냉각기 스트레이너 차압 청소 중", "e.g. Cleaning the 1F lube oil cooler strainer (differential pressure)")
+                        : mode === "semiconductor_fab"
+                          ? t("예: 노광기 PCW 열교환 스트레이너 차압 점검 중", "e.g. Inspecting EUV PCW heat-exchanger strainer ΔP")
+                          : mode === "water_plant"
+                            ? t("예: UF 막여과 모듈 2차측 차압 세정 점검 중", "e.g. Checking UF membrane secondary differential pressure")
+                            : t("예: 1층 윤활유 냉각기 스트레이너 차압 청소 중", "e.g. Cleaning the 1F lube oil cooler strainer (differential pressure)")
               }
               onChange={(e) => setExcuseText(e.target.value)}
             />

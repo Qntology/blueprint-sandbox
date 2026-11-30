@@ -25,6 +25,7 @@ pub const STANZA_FROM_ENV: &str = "BLUEPRINT_STANZA_FROM";
 
 pub const ZORO_MODEL: &str = "zoro";
 pub const GRAVITY_OCR_MODEL: &str = "GravityOCR-KO";
+pub const GRAVITY_OCR_BASE_MODEL: &str = "GravityOCR";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
@@ -111,7 +112,7 @@ const ZORO_EXTRAS: &[&str] = &[
     "bf16/chat_template.jinja",
 ];
 
-pub const CATALOG: [ModelEntry; 4] = [
+pub const CATALOG: [ModelEntry; 5] = [
     ModelEntry {
         name: ZORO_MODEL,
         label: "Zoro-1 판단 · 글쓰기",
@@ -167,6 +168,25 @@ pub const CATALOG: [ModelEntry; 4] = [
         ],
         extras: GRAVITY_OCR_EXTRAS,
         required: true,
+        source: Source::ZoroGravity,
+    },
+    ModelEntry {
+        name: GRAVITY_OCR_BASE_MODEL,
+        label: "GravityOCR 다국어 기반 OCR (선택 · Qntology/GravityOCR-gguf)",
+        license: "MIT",
+        repo: Some("trillionlabs/GravityOCR"),
+        files: &[
+            file("bf16/model.safetensors", 2_214_202_856),
+            file("bf16/config.json", 1_769),
+            file("bf16/processor_config.json", 1_334),
+            file("bf16/tokenizer.json", 6_838_959),
+            file("bf16/tokenizer_config.json", 369),
+            file("bf16/block_diffusion.json", 237),
+            file("bf16/generation_config.json", 173),
+            file("bf16/chat_template.jinja", 4_606),
+        ],
+        extras: GRAVITY_OCR_EXTRAS,
+        required: false,
         source: Source::ZoroGravity,
     },
     ModelEntry {
@@ -282,7 +302,7 @@ pub fn originals_present(dir: &Path, entry: &ModelEntry) -> bool {
 
 /// 런타임 준비 완료 여부 (`zoro`, `GravityOCR-KO` 는 `active.json` + GGUF + mmproj + tokenizer, 나머지는 파일 목록)
 pub fn runtime_ready(dir: &Path, entry: &ModelEntry) -> bool {
-    if matches!(entry.name, ZORO_MODEL | GRAVITY_OCR_MODEL) {
+    if matches!(entry.name, ZORO_MODEL | GRAVITY_OCR_MODEL | GRAVITY_OCR_BASE_MODEL) {
         let Ok(raw) = fs::read_to_string(dir.join("active.json")) else {
             return false;
         };
@@ -429,7 +449,7 @@ pub fn import_dir(from: &Path, name: &str) -> Result<ImportReport> {
     fs::create_dir_all(&to).with_context(|| format!("모델 폴더를 만들 수 없습니다: {}", to.display()))?;
     let mut report = ImportReport::default();
 
-    if matches!(entry.name, ZORO_MODEL | GRAVITY_OCR_MODEL) {
+    if matches!(entry.name, ZORO_MODEL | GRAVITY_OCR_MODEL | GRAVITY_OCR_BASE_MODEL) {
         // 1. 런타임 파일 (active.json 이 가리키는 GGUF · mmproj + tokenizer · jev_head) — active.json 은 맨 마지막
         if runtime_ready(&from, entry) {
             if let Ok(raw) = fs::read_to_string(from.join("active.json")) {
@@ -599,13 +619,15 @@ mod tests {
     fn the_catalog_uses_upstream_originals_and_has_no_siglip2() {
         assert_eq!(entry("zoro").unwrap().repo, Some("trillionlabs/Zoro-1"));
         assert_eq!(entry("GravityOCR-KO").unwrap().repo, Some("trillionlabs/GravityOCR-KO"));
+        assert_eq!(entry("GravityOCR").unwrap().repo, Some("trillionlabs/GravityOCR"));
+        assert!(!entry("GravityOCR").unwrap().required);
         assert_eq!(entry("gocr").unwrap().name, GRAVITY_OCR_MODEL);
         assert!(entry("siglip2").is_none());
         assert!(entry("없음").is_none());
         for e in CATALOG.iter().filter(|e| e.repo.is_some_and(|r| r.starts_with("trillionlabs/"))) {
             assert!(e.files.iter().all(|f| f.name.starts_with("bf16/")), "{}", e.name);
             assert!(e.total_bytes() > 1_000_000_000);
-            assert!(e.required);
+            assert_eq!(e.required, matches!(e.name, ZORO_MODEL | GRAVITY_OCR_MODEL), "{}", e.name);
         }
         assert!(!entry("embed").unwrap().required && !entry("stanza").unwrap().required);
         assert_eq!(entry("embed").unwrap().repo, Some("ibm-granite/granite-embedding-97m-multilingual-r2"));

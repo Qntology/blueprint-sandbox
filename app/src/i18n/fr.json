@@ -1,0 +1,91 @@
+{
+  "exact": {
+    "관제 콘솔": "Console de contrôle",
+    "주제어실": "Salle de commande",
+    "화면 언어": "Langue d'affichage",
+    "사건 대기열": "File d'incidents",
+    "확인 대기": "En attente",
+    "결재 대기": "Approbation requise",
+    "현장 대기": "Contrôle terrain",
+    "처리 완료": "Clôturé",
+    "확정": "Confirmer",
+    "조치확정": "Valider l'action",
+    "반려": "Rejeter",
+    "재점검": "Revérifier",
+    "모델 관리": "Gestion des modèles",
+    "자동화 모드": "Mode autonome",
+    "보조 모드": "Mode assisté",
+    "물리엔진": "Moteur physique",
+    "시계열": "Séries temporelles",
+    "도면": "Schéma P&ID",
+    "설비": "Équipement",
+    "센서": "Capteur",
+    "건축 · 공조 MEP": "Bâtiment · CVC MEP",
+    "전기 배선 · 수변전": "Électricité · Poste HT",
+    "소방 · 방재 설비": "Sécurité incendie NFPA",
+    "1.2GW 화력발전소": "Centrale thermique 1,2 GW",
+    "100MW AI 데이터센터": "Centre de données IA 100 MW",
+    "반도체 팹 · 클린룸": "Usine semiconducteurs · Salle blanche",
+    "정수 · 폐수 수처리": "Station eau potable & usées",
+    "신호 정상": "Signal normal",
+    "계측값 고정 (전송기 동결)": "Valeur figée (transmetteur)",
+    "순간 잡음 걸러 냄": "Pic transitoire filtré",
+    "서명 유효": "Signature valide",
+    "서명 다시 받음": "Nouvelle signature requise",
+    "접수 번호": "N° de dossier",
+    "안내": "Avis"
+  },
+  "spans": {
+    "비정상 운전절차서(AOP)": "Procédure d'exploitation anormale (AOP)",
+    "설비 표준운영절차서(SOP)": "Procédure opératoire standard (SOP)",
+    "소방 방재 비상대응절차서(FOP)": "Procédure d'urgence incendie (FOP)"
+  },
+  "patterns": [
+    [
+      "(\\d+)동",
+      "Bât. $1"
+    ],
+    [
+      "(\\d+)호기",
+      "Tranche $1"
+    ],
+    [
+      "(\\d+)층",
+      "Niv. $1"
+    ],
+    [
+      "(\\d+)홉",
+      "$1 saut(s)"
+    ],
+    [
+      "([0-9]+(?:\\.[0-9]+)?)초",
+      "$1 s"
+    ]
+  ],
+  "phrases": {
+    "펌프": "pompe",
+    "밸브": "vanne",
+    "열교환기": "échangeur",
+    "차단기": "disjoncteur",
+    "발전기": "générateur",
+    "제어반": "armoire",
+    "압력": "pression",
+    "온도": "température",
+    "유량": "débit",
+    "수위": "niveau",
+    "전류": "courant",
+    "농도": "concentration",
+    "바이패스": "vanne bypass",
+    "경보": "alarme",
+    "트립": "déclenchement",
+    "셧다운": "arrêt d'urgence",
+    "도면": "plan",
+    "점검": "inspection",
+    "확인": "vérification",
+    "정상": "normal",
+    "고장": "panne",
+    "근본 원인": "cause racine",
+    "현장": "terrain"
+  },
+  "names": {}
+}

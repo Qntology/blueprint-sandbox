@@ -19,7 +19,7 @@ use rayon::prelude::*;
 use serde_json::json;
 
 use crate::symbols::{candidates, crop_square, CandidateParams, Feature, SymbolDict, SymbolHit, DICT_FILE};
-use super::gocr::image::prepare as gocr_prepare;
+use super::gocr::image::{prepare_ocr_crop as gocr_prepare_ocr, OcrTask};
 use super::gocr::siglit::{SiglitHead, DEFAULT_SCAN_PATCHES, SIGLIT_HEAD_FILE};
 use super::gocr::{open as open_gocr, GocrEngine, GocrInput, OcrOutput, Strategy, EARLY_EXIT, TEXT_PROMPT};
 use super::prepare::find_bundled_asset;
@@ -241,12 +241,40 @@ pub struct ReadOptions {
     pub forms_as_tables: bool,
     /// 도면의 설비 심볼을 찾습니다 (곧게 편 페이지의 잉크 후보 → SigLIP2 → 그림 사전). 비전 타워가 올라와 있는 계획 단계 바로 뒤에 돕니다.
     pub symbols: bool,
+    /// 사전 감지한 문서 언어 힌트 (`Some` 이면 첫 조각 전체 어휘 판독 · 출력 투영 재적재를 건너뜁니다)
+    pub lang_hint: Option<zorogravity_ai::zoro_runtime::trim::Langs>,
+    /// 저신뢰·조기중단 조각을 `1.6x` 업스케일로 1회 일괄 재시도합니다.
+    pub adaptive_retry: bool,
 }
 
 impl Default for ReadOptions {
     fn default() -> Self {
-        Self { plan: PlanParams::default(), forms_as_tables: true, symbols: false }
+        Self {
+            plan: PlanParams::default(),
+            forms_as_tables: true,
+            symbols: false,
+            lang_hint: None,
+            adaptive_retry: true,
+        }
     }
+}
+
+fn needs_adaptive_retry(kind: CropKind, output: &OcrOutput, upscale: f32) -> bool {
+    kind != CropKind::Sign
+        && upscale < 1.59
+        && (output.halted
+            || output.truncated
+            || output.text.trim().is_empty()
+            || (output.min_confidence < 0.45 && output.mean_confidence < 0.78))
+}
+
+fn retry_is_better(orig: &OcrOutput, retry: &OcrOutput) -> bool {
+    !retry.halted
+        && !retry.text.trim().is_empty()
+        && (orig.halted
+            || orig.truncated
+            || orig.text.trim().is_empty()
+            || retry.mean_confidence > orig.mean_confidence + 0.02)
 }
 
 /// Zoro-1 비전이 읽은 글을 조각 판독 결과 모양으로. 글자별 확신은 최소 토큰 확신을 고르게 둡니다 (대안 조각 없음).
@@ -260,6 +288,7 @@ fn vlm_output(r: ImageReading) -> OcrOutput {
         min_confidence: r.min_confidence,
         alt_pieces: Vec::new(),
         truncated: !r.finished,
+        halted: false,
         drafts: 0,
         verifies: 0,
         early_exit: false,
@@ -317,9 +346,9 @@ fn gray_of(img: &RgbImage) -> GrayImage {
 }
 
 impl DocumentReader {
-    /// `models_dir` 아래의 `GravityOCR-KO` 모델을 엽니다. 가중치는 읽을 때 단계별로 올라옵니다.
+    /// `models_dir` 아래의 OCR 모델(`BLUEPRINT_OCR_MODEL` 또는 `GravityOCR-KO` / `gocr` → `GravityOCR`)을 엽니다.
     pub fn open(models_dir: &Path, residency: SharedResidency) -> Result<Self> {
-        let dir = if models_dir.join("GravityOCR-KO").exists() { models_dir.join("GravityOCR-KO") } else { models_dir.join("gocr") };
+        let dir = resolve_ocr_dir(models_dir);
         let siglit_path = dir.join(SIGLIT_HEAD_FILE);
         let siglit = if siglit_path.exists() { Some(siglit_path) } else { find_bundled_asset(SIGLIT_HEAD_FILE) }
             .map(|p| SiglitHead::from_file(&p))
@@ -408,7 +437,7 @@ impl DocumentReader {
                 } else {
                     piece
                 };
-                Ok(GocrInput { image: gocr_prepare(&piece, GOCR_PATCH, GOCR_MERGE)?, prompt: TEXT_PROMPT.to_string() })
+                Ok(GocrInput::text(gocr_prepare_ocr(&piece, GOCR_PATCH, GOCR_MERGE, OcrTask::Text)?))
             })
             .collect::<Result<_>>()?;
         self.gocr.recognize_document(&inputs)
@@ -552,11 +581,51 @@ impl DocumentReader {
         let symbol_ms = t.elapsed().as_secs_f64() * 1e3 / pages.max(1) as f64;
         let t = Instant::now();
         let crops: Vec<(&RgbImage, &CropPlan)> = planned.iter().flat_map(|p| p.plan.crops.iter().filter(|c| c.kind != CropKind::Sign).map(move |c| (&p.image, c))).collect();
+        let task_of = |kind: CropKind| match kind {
+            CropKind::Table => OcrTask::Table,
+            CropKind::Form if self.options.forms_as_tables => OcrTask::Table,
+            _ => OcrTask::Text,
+        };
         let inputs: Vec<GocrInput> = crops
             .par_iter()
-            .map(|(straight, c)| Ok(GocrInput { image: gocr_prepare(&cut(straight, c.bbox, c.upscale), GOCR_PATCH, GOCR_MERGE)?, prompt: self.prompt_of(c.kind).to_string() }))
+            .map(|(straight, c)| {
+                Ok(GocrInput::new(gocr_prepare_ocr(&cut(straight, c.bbox, c.upscale), GOCR_PATCH, GOCR_MERGE, task_of(c.kind))?, self.prompt_of(c.kind)))
+            })
             .collect::<Result<_>>()?;
-        let mut outputs = self.gocr.recognize_document(&inputs)?;
+        let hint = if self.options.lang_hint.is_some() || pages <= 1 {
+            self.options.lang_hint
+        } else {
+            Some(zorogravity_ai::zoro_runtime::trim::Langs::all())
+        };
+        let mut outputs = self.gocr.recognize_document_with_hint(&inputs, hint)?;
+        if self.options.adaptive_retry {
+            let retry_idxs: Vec<usize> = outputs
+                .iter()
+                .zip(&crops)
+                .enumerate()
+                .filter(|(_, (o, (_, c)))| needs_adaptive_retry(c.kind, o, c.upscale))
+                .map(|(i, _)| i)
+                .collect();
+            if !retry_idxs.is_empty() {
+                let retry_inputs: Vec<GocrInput> = retry_idxs
+                    .par_iter()
+                    .map(|&i| {
+                        let (straight, c) = crops[i];
+                        let next_scale = (c.upscale * 1.6).min(2.0);
+                        Ok(GocrInput::new(
+                            gocr_prepare_ocr(&cut(straight, c.bbox, next_scale), GOCR_PATCH, GOCR_MERGE, task_of(c.kind))?,
+                            self.prompt_of(c.kind),
+                        ))
+                    })
+                    .collect::<Result<_>>()?;
+                let retried = self.gocr.recognize(&retry_inputs)?;
+                for (&i, r) in retry_idxs.iter().zip(retried) {
+                    if retry_is_better(&outputs[i], &r) {
+                        outputs[i] = r;
+                    }
+                }
+            }
+        }
         // 다시 읽을 조각은 Zoro-1 비전으로 (비전 단계 한 번 → 텍스트 블록 한 번, 상주 관리자가 gocr 를 먼저 내림)
         let mut by_vlm = vec![false; outputs.len()];
         if let Some((zoro, when)) = &self.vlm {
@@ -605,6 +674,8 @@ impl DocumentReader {
     }
 }
 
+pub use zorogravity_ai::resolve_ocr_dir;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -625,5 +696,39 @@ mod tests {
         let img = RgbImage::from_pixel(1, 1, Rgb([255, 0, 0]));
         let v = gray_of(&img).get_pixel(0, 0)[0];
         assert!((75..=78).contains(&v), "{v}");
+    }
+
+    #[test]
+    fn adaptive_retry_triggers_and_selects_clean_improvement() {
+        let dummy = OcrOutput {
+            text: "abc".into(),
+            tokens: vec![1, 2, 3],
+            mean_confidence: 0.70,
+            min_confidence: 0.40,
+            char_confidence: vec![0.7; 3],
+            alt_pieces: Vec::new(),
+            truncated: false,
+            halted: false,
+            drafts: 1,
+            verifies: 1,
+            early_exit: false,
+            image_tokens: 16,
+            vision_ms: 1.0,
+            prefill_ms: 1.0,
+            decode_ms: 1.0,
+        };
+        assert!(needs_adaptive_retry(CropKind::Form, &dummy, 1.0));
+        assert!(!needs_adaptive_retry(CropKind::Form, &dummy, 1.6));
+        assert!(!needs_adaptive_retry(CropKind::Sign, &dummy, 1.0));
+
+        let better = OcrOutput { mean_confidence: 0.85, min_confidence: 0.65, ..dummy.clone() };
+        assert!(retry_is_better(&dummy, &better));
+
+        let empty_retry = OcrOutput { text: "  ".into(), mean_confidence: 0.99, ..dummy.clone() };
+        assert!(!retry_is_better(&dummy, &empty_retry));
+
+        let halted_orig = OcrOutput { halted: true, text: "x".into(), mean_confidence: 0.95, ..dummy.clone() };
+        let clean_retry = OcrOutput { halted: false, text: "x".into(), mean_confidence: 0.80, ..dummy };
+        assert!(retry_is_better(&halted_orig, &clean_retry));
     }
 }

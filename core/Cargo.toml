@@ -7,16 +7,11 @@ license = "Apache-2.0"
 
 [dependencies]
 anyhow = "1"
-blueprint-cpu-kernels = { path = "../crates/blueprint-cpu-kernels" }
 candle-core = "0.11.0"
 candle-nn = "0.11.0"
-# AMD ROCm/HIP 백엔드. `rocm` 기능을 켰을 때만 빌드합니다.
-candle-rocm = { git = "https://github.com/Qntology/candle-rocm-vulkan", rev = "f73415d4d149d7949e8a6a94911af670e4e10f7f", optional = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
-half = "2"
-hex = "0.4"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
-memmap2 = "0.9"
+hex = "0.4"
 rayon = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -26,6 +21,8 @@ tokenizers = { version = "0.23.2", default-features = false, features = ["onig"]
 # 검색 질의 언어 판정의 마지막 단계 (라틴 문자 8개 언어 안에서만, 사전 투표가 비길 때). 순수 Rust · MIT.
 whatlang = "0.18"
 zeroize = "1"
+# 공용 모델 · 런타임 · OCR 라이브러리 (`Qntology/zoro-gravity`)
+zorogravity-ai = { git = "https://github.com/Qntology/zoro-gravity", rev = "9b100807f090438a6c5300367d2a397351905cce", default-features = false }
 # 모델 폴더(AppData) 위치만 씁니다. 다운로드와 가져오기는 앱이 합니다.
 blueprint-models = { path = "../tools/model-settings", default-features = false }
 # 검색 질의의 Stanza 품사 · 원형 (stanza-onnx-export 의 ONNX). 순수 Rust 실행기라 런타임 DLL 이 없습니다.
@@ -36,10 +33,10 @@ tract-onnx = { version = "0.23", optional = true }
 default = ["vulkan", "stanza"]
 # 검색 질의 품사 · 원형 (Stanza ONNX). 끄면 규칙 줄기만 씁니다.
 stanza = ["dep:tract-onnx"]
-vulkan = ["candle-core/vulkan", "candle-nn/vulkan"]
+vulkan = ["zorogravity-ai/vulkan", "candle-core/vulkan", "candle-nn/vulkan"]
 # ROCm/HIP. HIP SDK(hipcc, amdhip64, rocblas)가 설치돼 있어야 합니다.
-rocm = ["dep:candle-rocm", "candle-core/rocm", "candle-nn/rocm"]
+rocm = ["zorogravity-ai/rocm", "candle-core/rocm", "candle-nn/rocm"]
 # NVIDIA CUDA. 커널을 빌드 때 nvcc 로 컴파일하므로 CUDA Toolkit 이 있어야 합니다.
-cuda = ["candle-core/cuda", "candle-nn/cuda"]
+cuda = ["zorogravity-ai/cuda", "candle-core/cuda", "candle-nn/cuda"]
 # Apple Metal. macOS 에서만 빌드되고 따로 설치할 것은 없습니다.
-metal = ["candle-core/metal", "candle-nn/metal"]
+metal = ["zorogravity-ai/metal", "candle-core/metal", "candle-nn/metal"]

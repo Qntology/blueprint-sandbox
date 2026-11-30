@@ -16,10 +16,7 @@ use crate::case::DeviationExcuse;
 use crate::factcheck::{check, codes, matched_numbers, mentions};
 use crate::lattice::AopRow;
 
-/// 지시문과 입력을 받아 글을 쓰는 모델
-pub trait TextWriter: Send + Sync {
-    fn complete(&self, system: &str, user: &str, max_tokens: usize) -> Result<String>;
-}
+pub use zorogravity_ai::writer::{through_last_sentence, TextWriter};
 
 const AOP_TOKENS: usize = 140;
 const EXCUSE_TOKENS: usize = 24;
@@ -67,13 +64,6 @@ pub fn has_internal_code(text: &str) -> bool {
     text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).any(|w| w.contains('_') && w.bytes().any(|b| b.is_ascii_uppercase()))
 }
 
-/// 끝맺지 못한 글을 마지막으로 완성된 문장까지만 남깁니다. 숫자 안의 소수점에서는 끊지 않습니다.
-pub fn through_last_sentence(text: &str) -> &str {
-    let b = text.as_bytes();
-    let end = (0..b.len()).rev().find(|&i| matches!(b[i], b'.' | b'!' | b'?' | b'\n') && !(b[i] == b'.' && b.get(i + 1).is_some_and(u8::is_ascii_digit)));
-    end.map_or("", |i| text[..=i].trim_end())
-}
-
 fn clean(text: &str) -> String {
     let t = text.trim();
     let t = t.trim_start_matches("[원인 진단 요약]").trim_start_matches("원인 진단 요약").trim_start_matches(['：', ':', ' ', '\n']);
@@ -119,26 +109,12 @@ pub fn draft_aop_in(lang: crate::i18n::Lang, writer: Option<&dyn TextWriter>, sy
     };
     let Some(writer) = writer else { return base };
     let t = Instant::now();
-    let english = lang == crate::i18n::Lang::En;
-    let ask = if english {
-        crate::i18n::draft_ask_en(&facts.join("\n"), &aop.id, &aop.title)
-    } else {
-        format!(
-            "다음 사실로 원인 진단 요약을 두 문장 이내로 쓰세요. 숫자와 설비 코드는 사실에 적힌 그대로 옮기세요.\n\n사실:\n{}\n\n표준 절차서: {} {}",
-            facts.join("\n"),
-            aop.id,
-            aop.title
-        )
-    };
+    let ask = crate::i18n::draft_ask_for(&facts.join("\n"), &aop.id, &aop.title, lang);
     let mut problems = Vec::new();
     let mut attempts = 0;
     let mut tries = vec![ask.clone()];
     let known: Vec<String> = mentions(&facts.join("\n")).into_iter().map(|m| m.text).chain(codes(&facts.join("\n"))).collect();
-    tries.push(if english {
-        crate::i18n::draft_retry_en(&ask, &known.join(", "))
-    } else {
-        format!("{ask}\n\n주의: 숫자와 설비 코드는 사실에 있는 것만 그대로 쓰세요. 쓸 수 있는 값: {}", known.join(", "))
-    });
+    tries.push(crate::i18n::draft_retry_for(&ask, &known.join(", "), lang));
     for prompt in tries {
         attempts += 1;
         let text = match writer.complete(system, &prompt, AOP_TOKENS) {

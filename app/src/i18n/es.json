@@ -1,0 +1,91 @@
+{
+  "exact": {
+    "관제 콘솔": "Consola de control",
+    "주제어실": "Sala de control",
+    "화면 언어": "Idioma de pantalla",
+    "사건 대기열": "Cola de incidentes",
+    "확인 대기": "Pendiente",
+    "결재 대기": "Esperando aprobación",
+    "현장 대기": "Inspección en campo",
+    "처리 완료": "Cerrado",
+    "확정": "Confirmar",
+    "조치확정": "Confirmar acción",
+    "반려": "Rechazar",
+    "재점검": "Reinspeccionar",
+    "모델 관리": "Gestión de modelos",
+    "자동화 모드": "Modo autónomo",
+    "보조 모드": "Modo asistido",
+    "물리엔진": "Motor físico",
+    "시계열": "Series temporales",
+    "도면": "Diagrama P&ID",
+    "설비": "Equipo",
+    "센서": "Sensor",
+    "건축 · 공조 MEP": "Edificación · Climatización MEP",
+    "전기 배선 · 수변전": "Eléctrica · Subestación IEC",
+    "소방 · 방재 설비": "Protección contra incendios",
+    "1.2GW 화력발전소": "Central térmica 1,2 GW",
+    "100MW AI 데이터센터": "Centro de datos IA 100 MW",
+    "반도체 팹 · 클린룸": "Fab de semiconductores · Sala limpia",
+    "정수 · 폐수 수처리": "Planta de agua y saneamiento",
+    "신호 정상": "Señal normal",
+    "계측값 고정 (전송기 동결)": "Medición congelada",
+    "순간 잡음 걸러 냄": "Pico transitorio filtrado",
+    "서명 유효": "Firma válida",
+    "서명 다시 받음": "Requiere nueva firma",
+    "접수 번호": "N.° de registro",
+    "안내": "Aviso"
+  },
+  "spans": {
+    "비정상 운전절차서(AOP)": "Procedimiento operativo anormal (AOP)",
+    "설비 표준운영절차서(SOP)": "Procedimiento operativo estándar (SOP)",
+    "소방 방재 비상대응절차서(FOP)": "Procedimiento de emergencia contra incendios (FOP)"
+  },
+  "patterns": [
+    [
+      "(\\d+)동",
+      "Edif. $1"
+    ],
+    [
+      "(\\d+)호기",
+      "Unidad $1"
+    ],
+    [
+      "(\\d+)층",
+      "Piso $1"
+    ],
+    [
+      "(\\d+)홉",
+      "$1 salto(s)"
+    ],
+    [
+      "([0-9]+(?:\\.[0-9]+)?)초",
+      "$1 s"
+    ]
+  ],
+  "phrases": {
+    "펌프": "bomba",
+    "밸브": "válvula",
+    "열교환기": "intercambiador",
+    "차단기": "interruptor",
+    "발전기": "generador",
+    "제어반": "panel",
+    "압력": "presión",
+    "온도": "temperatura",
+    "유량": "caudal",
+    "수위": "nivel",
+    "전류": "corriente",
+    "농도": "concentración",
+    "바이패스": "válvula bypass",
+    "경보": "alarma",
+    "트립": "disparo",
+    "셧다운": "parada",
+    "도면": "plano",
+    "점검": "inspección",
+    "확인": "verificación",
+    "정상": "normal",
+    "고장": "fallo",
+    "근본 원인": "causa raíz",
+    "현장": "campo"
+  },
+  "names": {}
+}
