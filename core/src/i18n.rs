@@ -62,6 +62,21 @@ pub fn set(lang: Lang) {
 /// 영어 화면의 절차서 초안 지시문 (한국어는 [`crate::domain::Terms::drafting_system`])
 pub fn drafting_system_en(mode: DomainMode) -> &'static str {
     match mode {
+        DomainMode::BuildingMep => {
+            "You draft facility standard operating procedure (SOP) summaries for the building BMS control center. \
+             Write in English. Use only the given facts. Never invent numbers, BIM equipment codes, or times that are not in the facts. \
+             Do not write internal verdict codes such as G3_..."
+        }
+        DomainMode::Electrical => {
+            "You draft electrical emergency switching procedure (EOP) summaries for the 22.9kV substation control desk. \
+             Write in English. Use only the given facts. Never invent numbers, IEC circuit codes, or times that are not in the facts. \
+             Do not write internal verdict codes such as G3_..."
+        }
+        DomainMode::FireSafety => {
+            "You draft fire protection & life-safety emergency procedure (FOP) summaries for the fire command center. \
+             Write in English. Use only the given facts. Never invent numbers, NFPA equipment codes, or times that are not in the facts. \
+             Do not write internal verdict codes such as G3_..."
+        }
         DomainMode::PowerPlant => {
             "You draft abnormal operating procedure (AOP) summaries for the main control room of a 1.2 GW coal-fired power plant. \
              Write in English. Use only the given facts. Never invent numbers, equipment codes, or times that are not in the facts. \

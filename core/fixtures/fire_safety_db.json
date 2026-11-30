@@ -1,0 +1,1229 @@
+{
+  "version": 1,
+  "as_of": "2026-11-04",
+  "note": "합성 소방 · 방재 설비 원장 시드 (산업 도면 순위 3위). 실제 소방 계통이 아닙니다.",
+  "plant": {
+    "name": "방재센터 종합 소방설비 (합성)",
+    "kind": "3위 · 소방 · 방재 설비 (NFPA · NFSC)",
+    "units": [
+      {
+        "code": "FP1",
+        "label": "방재1구역",
+        "capacity_mw": 10
+      }
+    ],
+    "domain": "fire_safety",
+    "code_scheme": "nfpa",
+    "terms": {
+      "code": "NFPA 소방코드",
+      "procedure": "FOP",
+      "procedure_long": "소방 방재 비상대응절차서(FOP)",
+      "change": "MOP",
+      "telemetry": "R형 방재반",
+      "control_room": "종합방재센터",
+      "drawing": "소방계통도",
+      "site": "소방방재 구역",
+      "field_worker": "소방 안전관리자",
+      "trip": "동작 차단",
+      "supervisor": "방재감독",
+      "archive_prefix": "FPD",
+      "permit": "화기·차단허가(LOTO)",
+      "bypass": "우회 순환밸브",
+      "console_title": "소방 · 방재 설비 자율 관제 콘솔",
+      "kiosk_title": "소방 펌프 · 감지기 현장 점검 단말"
+    }
+  },
+  "sectors": [
+    {
+      "key": "fire_pump",
+      "code": "Sector01Pump",
+      "building": "지하 소화펌프실",
+      "label": "소화펌프 · 저수조",
+      "kks": "FP1Z01",
+      "drawing": "FPD-301-PMP",
+      "blurb": "주 소화펌프 · 충압펌프 · 고가수조 · 기동용 압력챔버"
+    },
+    {
+      "key": "sprinkler_riser",
+      "code": "Sector02Spr",
+      "building": "층별 스프링클러",
+      "label": "스프링클러 입상관",
+      "kks": "FP1Z02",
+      "drawing": "FPD-302-SPR",
+      "blurb": "알람밸브(유수검지장치) · 입상배관 · 폐쇄형 헤드 구역"
+    },
+    {
+      "key": "hydrant_hose",
+      "code": "Sector03Hyd",
+      "building": "소화전 · 연결송수",
+      "label": "옥내소화전 · 송수관",
+      "kks": "FP1Z03",
+      "drawing": "FPD-303-HYD",
+      "blurb": "옥내소화전 펌프 · 감압밸브 · 연결송수관 체크밸브"
+    },
+    {
+      "key": "alarm_panel",
+      "code": "Sector04Alm",
+      "building": "방재센터(R형)",
+      "label": "R형 화재수신기 · 감지기",
+      "kks": "FP1Z04",
+      "drawing": "FAD-304-ALM",
+      "blurb": "R형 수신반 · 연기/열 감지기 루프 · 연동 정지 계전기"
+    },
+    {
+      "key": "smoke_control",
+      "code": "Sector05Smk",
+      "building": "전실 제연실",
+      "label": "제연덕트 · 방화댐퍼",
+      "kks": "FP1Z05",
+      "drawing": "FSD-305-SMK",
+      "blurb": "계단실/전실 제연팬 · 차압조절 댐퍼 · 방화 셔터"
+    }
+  ],
+  "floors": [
+    {
+      "code": "B1F",
+      "label": "지하 1층",
+      "elevation_m": -5.0
+    },
+    {
+      "code": "1F",
+      "label": "1층",
+      "elevation_m": 0.0
+    },
+    {
+      "code": "2F",
+      "label": "2층",
+      "elevation_m": 6.0
+    },
+    {
+      "code": "3F",
+      "label": "3층",
+      "elevation_m": 12.0
+    },
+    {
+      "code": "RF",
+      "label": "옥상",
+      "elevation_m": 18.0
+    },
+    {
+      "code": "OUT",
+      "label": "옥외",
+      "elevation_m": 0.0
+    }
+  ],
+  "drawings": [
+    {
+      "id": "FPD-301-PMP",
+      "sector": "fire_pump",
+      "title": "지하 소화펌프실 배관 계통도",
+      "rev": "Rev.3",
+      "issued": "2026-08-19",
+      "signer": "FE-302",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "FPD-302-SPR",
+      "sector": "sprinkler_riser",
+      "title": "습식 스프링클러 입상 및 헤드 계통도",
+      "rev": "Rev.4",
+      "issued": "2026-09-25",
+      "signer": "FE-302",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "FPD-303-HYD",
+      "sector": "hydrant_hose",
+      "title": "옥내소화전 · 연결송수관 계통도",
+      "rev": "Rev.2",
+      "issued": "2026-07-30",
+      "signer": "FE-302",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "FAD-304-ALM",
+      "sector": "alarm_panel",
+      "title": "R형 자동화재탐지 및 감지기 루프도",
+      "rev": "Rev.2",
+      "issued": "2026-06-18",
+      "signer": "FE-318",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "FSD-305-SMK",
+      "sector": "smoke_control",
+      "title": "특별피난계단 제연 · 댐퍼 계통도",
+      "rev": "Rev.2",
+      "issued": "2026-08-05",
+      "signer": "FE-318",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "kks": "FP1PMP10AP01",
+      "name": "주 전동 소화펌프 P1",
+      "sector": "fire_pump",
+      "floor": "B1F",
+      "drawing": "FPD-301-PMP",
+      "kind": "fire_pump",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1PMP20AP01",
+      "name": "엔진 예비 소화펌프 P2",
+      "sector": "fire_pump",
+      "floor": "B1F",
+      "drawing": "FPD-301-PMP",
+      "kind": "fire_pump",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1PMP10TK01",
+      "name": "지하 소화수 저수조",
+      "sector": "fire_pump",
+      "floor": "B1F",
+      "drawing": "FPD-301-PMP",
+      "kind": "tank",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1PMP20TK01",
+      "name": "기동용 압력챔버",
+      "sector": "fire_pump",
+      "floor": "B1F",
+      "drawing": "FPD-301-PMP",
+      "kind": "tank",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1PMP20AA02",
+      "name": "성능시험 주유량 밸브",
+      "sector": "fire_pump",
+      "floor": "B1F",
+      "drawing": "FPD-301-PMP",
+      "kind": "valve",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "FP1PMP20AA03",
+      "name": "소화수 우회 순환밸브",
+      "sector": "fire_pump",
+      "floor": "B1F",
+      "drawing": "FPD-301-PMP",
+      "kind": "valve",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "FP1SPR10MF01",
+      "name": "스프링클러 주입상 헤더",
+      "sector": "sprinkler_riser",
+      "floor": "1F",
+      "drawing": "FPD-302-SPR",
+      "kind": "manifold",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1SPR10VV01",
+      "name": "알람밸브(유수검지장치)",
+      "sector": "sprinkler_riser",
+      "floor": "1F",
+      "drawing": "FPD-302-SPR",
+      "kind": "valve",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1SPR20VV01",
+      "name": "2층 구역 개폐밸브",
+      "sector": "sprinkler_riser",
+      "floor": "2F",
+      "drawing": "FPD-302-SPR",
+      "kind": "valve",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1SPR10HX01",
+      "name": "미스트 냉각 헤더 열교환",
+      "sector": "sprinkler_riser",
+      "floor": "2F",
+      "drawing": "FPD-302-SPR",
+      "kind": "exchanger",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1SPR30VV01",
+      "name": "말단 시험밸브함",
+      "sector": "sprinkler_riser",
+      "floor": "3F",
+      "drawing": "FPD-302-SPR",
+      "kind": "valve",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "FP1SPR10TK01",
+      "name": "옥상 고가보충수조",
+      "sector": "sprinkler_riser",
+      "floor": "RF",
+      "drawing": "FPD-302-SPR",
+      "kind": "tank",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "FP1HYD10AP01",
+      "name": "옥내소화전 가압펌프",
+      "sector": "hydrant_hose",
+      "floor": "B1F",
+      "drawing": "FPD-303-HYD",
+      "kind": "pump",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1HYD10VV01",
+      "name": "감압밸브(PRV)",
+      "sector": "hydrant_hose",
+      "floor": "2F",
+      "drawing": "FPD-303-HYD",
+      "kind": "valve",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1HYD10MF01",
+      "name": "연결송수관 입상헤더",
+      "sector": "hydrant_hose",
+      "floor": "1F",
+      "drawing": "FPD-303-HYD",
+      "kind": "manifold",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1HYD20VV01",
+      "name": "옥외 송수구 체크밸브",
+      "sector": "hydrant_hose",
+      "floor": "OUT",
+      "drawing": "FPD-303-HYD",
+      "kind": "valve",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1HYD20AP01",
+      "name": "충압(조키) 펌프",
+      "sector": "hydrant_hose",
+      "floor": "B1F",
+      "drawing": "FPD-303-HYD",
+      "kind": "pump",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "FP1HYD30VV01",
+      "name": "릴리프 팽창방출밸브",
+      "sector": "hydrant_hose",
+      "floor": "B1F",
+      "drawing": "FPD-303-HYD",
+      "kind": "valve",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "FP1ALM10PN01",
+      "name": "방재센터 R형 화재수신기",
+      "sector": "alarm_panel",
+      "floor": "1F",
+      "drawing": "FAD-304-ALM",
+      "kind": "alarm_panel",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1ALM10SN01",
+      "name": "연기 감지기 루프 #1",
+      "sector": "alarm_panel",
+      "floor": "2F",
+      "drawing": "FAD-304-ALM",
+      "kind": "sensor",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1ALM20SN01",
+      "name": "차동식 열감지기 루프 #2",
+      "sector": "alarm_panel",
+      "floor": "2F",
+      "drawing": "FAD-304-ALM",
+      "kind": "sensor",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1ALM10CB01",
+      "name": "예비축전지 전원반",
+      "sector": "alarm_panel",
+      "floor": "1F",
+      "drawing": "FAD-304-ALM",
+      "kind": "breaker",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1ALM20PN01",
+      "name": "감시제어 중계반",
+      "sector": "alarm_panel",
+      "floor": "2F",
+      "drawing": "FAD-304-ALM",
+      "kind": "panel",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "FP1ALM10GN01",
+      "name": "방재용 무정전 발전기",
+      "sector": "alarm_panel",
+      "floor": "OUT",
+      "drawing": "FAD-304-ALM",
+      "kind": "generator",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "FP1SMK10FN01",
+      "name": "부속실 급기 제연팬",
+      "sector": "smoke_control",
+      "floor": "RF",
+      "drawing": "FSD-305-SMK",
+      "kind": "fan",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1SMK10DM01",
+      "name": "자동차압 과압방지 댐퍼",
+      "sector": "smoke_control",
+      "floor": "2F",
+      "drawing": "FSD-305-SMK",
+      "kind": "damper",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1SMK20FN01",
+      "name": "복도 배연 팬",
+      "sector": "smoke_control",
+      "floor": "RF",
+      "drawing": "FSD-305-SMK",
+      "kind": "fan",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1SMK10CB01",
+      "name": "제연팬 인버터MCC반",
+      "sector": "smoke_control",
+      "floor": "RF",
+      "drawing": "FSD-305-SMK",
+      "kind": "breaker",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "FP1SMK20DM01",
+      "name": "방화 셔터 연동 댐퍼",
+      "sector": "smoke_control",
+      "floor": "2F",
+      "drawing": "FSD-305-SMK",
+      "kind": "damper",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "FP1SMK10PN01",
+      "name": "제연 차압 현장 조작함",
+      "sector": "smoke_control",
+      "floor": "2F",
+      "drawing": "FSD-305-SMK",
+      "kind": "panel",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    }
+  ],
+  "sensors": [
+    {
+      "tag": "FP1PMP10CP01",
+      "kks": "FP1PMP10AP01",
+      "label": "소화펌프 토출압",
+      "unit": "bar",
+      "normal": 8.5,
+      "alarm_high": 9.8,
+      "trip_high": 12.0,
+      "deadband": 0.05,
+      "max_slew": 2.5
+    },
+    {
+      "tag": "FP1PMP20CG02",
+      "kks": "FP1PMP20AA02",
+      "label": "성능시험 밸브 개도",
+      "unit": "%",
+      "normal": 78.0,
+      "alarm_low": 45.0,
+      "deadband": 0.5,
+      "max_slew": 100.0
+    },
+    {
+      "tag": "FP1PMP20CF01",
+      "kks": "FP1PMP20AA02",
+      "label": "성능시험 방수 유량",
+      "unit": "LPM",
+      "normal": 1600.0,
+      "alarm_low": 1150.0,
+      "deadband": 20.0,
+      "max_slew": 800.0
+    },
+    {
+      "tag": "FP1PMP20CG03",
+      "kks": "FP1PMP20AA03",
+      "label": "우회 순환밸브 개도",
+      "unit": "%",
+      "normal": 0.0,
+      "deadband": 0.5,
+      "max_slew": 100.0
+    },
+    {
+      "tag": "FP1SPR10CT01",
+      "kks": "FP1SPR10HX01",
+      "label": "화재구역 헤드 주위 온도",
+      "unit": "°C",
+      "normal": 24.0,
+      "alarm_high": 45.0,
+      "trip_high": 68.0,
+      "deadband": 0.3,
+      "max_slew": 5.0
+    },
+    {
+      "tag": "FP1SPR10CP01",
+      "kks": "FP1SPR10VV01",
+      "label": "스프링클러 2차 압력",
+      "unit": "bar",
+      "normal": 7.2,
+      "alarm_low": 5.5,
+      "trip_low": 4.0,
+      "deadband": 0.05,
+      "max_slew": 2.0
+    },
+    {
+      "tag": "FP1PMP10CL01",
+      "kks": "FP1PMP10TK01",
+      "label": "저수조 수위",
+      "unit": "%",
+      "normal": 92.0,
+      "alarm_low": 75.0,
+      "deadband": 0.5,
+      "max_slew": 5.0
+    },
+    {
+      "tag": "FP1ALM10CQ01",
+      "kks": "FP1ALM10SN01",
+      "label": "연기감지기 광전농도",
+      "unit": "%/m",
+      "normal": 0.4,
+      "alarm_high": 3.5,
+      "trip_high": 8.0,
+      "deadband": 0.05,
+      "max_slew": 2.5
+    },
+    {
+      "tag": "FP1SMK10CE01",
+      "kks": "FP1SMK10FN01",
+      "label": "제연팬 운전 전류",
+      "unit": "A",
+      "normal": 210.0,
+      "alarm_low": 140.0,
+      "deadband": 3.0,
+      "max_slew": 100.0
+    },
+    {
+      "tag": "FP1SMK10CP01",
+      "kks": "FP1SMK10DM01",
+      "label": "부속실 제연 차압",
+      "unit": "Pa",
+      "normal": 52.0,
+      "alarm_low": 40.0,
+      "trip_low": 25.0,
+      "deadband": 1.0,
+      "max_slew": 30.0
+    }
+  ],
+  "edges": [
+    {
+      "from": "FP1ALM10CB01",
+      "to": "FP1ALM10PN01",
+      "medium": "power",
+      "label": "R형 DC 24V",
+      "lag": [
+        0.0,
+        0.2
+      ]
+    },
+    {
+      "from": "FP1ALM10SN01",
+      "to": "FP1ALM10PN01",
+      "medium": "signal",
+      "label": "화재 경보 신호",
+      "lag": [
+        0.0,
+        0.5
+      ]
+    },
+    {
+      "from": "FP1ALM10PN01",
+      "to": "FP1SMK10FN01",
+      "medium": "signal",
+      "label": "제연 기동 연동",
+      "lag": [
+        0.2,
+        1.0
+      ]
+    },
+    {
+      "from": "FP1PMP10TK01",
+      "to": "FP1PMP10AP01",
+      "medium": "fire_water",
+      "label": "소화수 흡입",
+      "lag": [
+        0.5,
+        2.0
+      ]
+    },
+    {
+      "from": "FP1PMP10AP01",
+      "to": "FP1PMP20AA02",
+      "medium": "fire_water",
+      "label": "토출 본관",
+      "lag": [
+        0.3,
+        1.5
+      ]
+    },
+    {
+      "from": "FP1PMP10AP01",
+      "to": "FP1PMP20AA03",
+      "medium": "fire_water",
+      "label": "우회 순환관",
+      "lag": [
+        0.3,
+        1.5
+      ]
+    },
+    {
+      "from": "FP1PMP20AA02",
+      "to": "FP1SPR10HX01",
+      "medium": "hot_water",
+      "label": "소화냉각 살수",
+      "lag": [
+        1.5,
+        8.0
+      ],
+      "flow_tag": "FP1PMP20CF01"
+    },
+    {
+      "from": "FP1PMP20AA03",
+      "to": "FP1SPR10HX01",
+      "medium": "hot_water",
+      "label": "우회 살수",
+      "lag": [
+        1.5,
+        8.0
+      ]
+    },
+    {
+      "from": "FP1PMP10AP01",
+      "to": "FP1SPR10VV01",
+      "medium": "fire_water",
+      "label": "입상관 가압수",
+      "lag": [
+        0.5,
+        3.0
+      ]
+    },
+    {
+      "from": "FP1SPR10VV01",
+      "to": "FP1SPR20VV01",
+      "medium": "fire_water",
+      "label": "2층 스프링클러",
+      "lag": [
+        0.5,
+        2.0
+      ]
+    },
+    {
+      "from": "FP1HYD10AP01",
+      "to": "FP1HYD10VV01",
+      "medium": "fire_water",
+      "label": "옥내소화전 본관",
+      "lag": [
+        0.5,
+        2.5
+      ]
+    },
+    {
+      "from": "FP1SMK10FN01",
+      "to": "FP1SMK10DM01",
+      "medium": "smoke",
+      "label": "제연 급기 차압",
+      "lag": [
+        1.0,
+        6.0
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "id": "OPC-001",
+      "from": "FP1ALM10PN01",
+      "to": "FP1SMK10FN01",
+      "out_bbox": [
+        0.882,
+        0.13,
+        0.988,
+        0.23
+      ],
+      "in_bbox": [
+        0.012,
+        0.13,
+        0.118,
+        0.23
+      ]
+    },
+    {
+      "id": "OPC-002",
+      "from": "FP1PMP20AA02",
+      "to": "FP1SPR10HX01",
+      "out_bbox": [
+        0.882,
+        0.31,
+        0.988,
+        0.41000000000000003
+      ],
+      "in_bbox": [
+        0.012,
+        0.31,
+        0.118,
+        0.41000000000000003
+      ]
+    },
+    {
+      "id": "OPC-003",
+      "from": "FP1PMP20AA03",
+      "to": "FP1SPR10HX01",
+      "out_bbox": [
+        0.882,
+        0.49,
+        0.988,
+        0.59
+      ],
+      "in_bbox": [
+        0.012,
+        0.49,
+        0.118,
+        0.59
+      ]
+    },
+    {
+      "id": "OPC-004",
+      "from": "FP1PMP10AP01",
+      "to": "FP1SPR10VV01",
+      "out_bbox": [
+        0.882,
+        0.13,
+        0.988,
+        0.23
+      ],
+      "in_bbox": [
+        0.012,
+        0.13,
+        0.118,
+        0.23
+      ]
+    }
+  ],
+  "voting": [
+    {
+      "tag": "FP1SPR10CP01",
+      "logic": "2oo3",
+      "channels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "tolerance": 0.4
+    }
+  ],
+  "moc": [
+    {
+      "moc_no": "MOP-2026-3104",
+      "kks": "FP1PMP10AP01",
+      "tag": "FP1PMP10CP01",
+      "param": "alarm_high",
+      "old": 9.8,
+      "new": 10.6,
+      "unit": "bar",
+      "design_limit": 12.0,
+      "approved_by": "FE-302",
+      "approved_on": "2026-11-03",
+      "status": "approved",
+      "reason": "고층부 헤드 증설에 따른 주 소화펌프 정격 양정 경보 상한 조정"
+    }
+  ],
+  "personnel": [
+    {
+      "id": "FP-201",
+      "name": "최방재",
+      "role": "방재감독",
+      "authorized_sectors": [
+        "*"
+      ]
+    },
+    {
+      "id": "FE-302",
+      "name": "서지혜",
+      "role": "소방기계 기술사",
+      "authorized_sectors": [
+        "fire_pump",
+        "sprinkler_riser",
+        "hydrant_hose"
+      ]
+    },
+    {
+      "id": "FE-318",
+      "name": "윤안전",
+      "role": "소방전기 책임자",
+      "authorized_sectors": [
+        "alarm_panel",
+        "smoke_control"
+      ]
+    },
+    {
+      "id": "FE-305",
+      "name": "박소방",
+      "role": "소방 안전관리자",
+      "authorized_sectors": [
+        "*"
+      ]
+    }
+  ],
+  "aop": [
+    {
+      "id": "FOP-301-SPR",
+      "title": "스프링클러 냉각살수 부족 · 성능시험밸브 고착",
+      "sectors": [
+        "fire_pump",
+        "sprinkler_riser"
+      ],
+      "triggers": [
+        "FP1SPR10CT01",
+        "FP1PMP20CG02"
+      ],
+      "steps": [
+        "소화수 우회 순환밸브를 열어 유량을 회복한다",
+        "고착된 시험밸브를 수동 개방 후 점검한다"
+      ],
+      "risk_actions": [
+        "우회 순환밸브 개방"
+      ],
+      "high_risk": true
+    },
+    {
+      "id": "FOP-302-PRT",
+      "title": "스프링클러 2차 압력스위치 채널 편차",
+      "sectors": [
+        "sprinkler_riser"
+      ],
+      "triggers": [
+        "FP1SPR10CP01"
+      ],
+      "steps": [
+        "편차 채널 우회 후 현장 압력계 실측 확인"
+      ],
+      "risk_actions": [],
+      "high_risk": false
+    },
+    {
+      "id": "FOP-304-ALM",
+      "title": "광전식 연기감지기 농도 급등 (고위험 화재 전조)",
+      "sectors": [
+        "alarm_panel"
+      ],
+      "triggers": [
+        "FP1ALM10CQ01"
+      ],
+      "steps": [
+        "즉시 방재센터 경보 발령 및 방화구획 셔터 연동 확인"
+      ],
+      "risk_actions": [
+        "전구역 방화셔터 강제 연동"
+      ],
+      "high_risk": true
+    },
+    {
+      "id": "FOP-305-SMK",
+      "title": "제연팬 운전 전류 저하 · 부속실 차압 하락",
+      "sectors": [
+        "smoke_control"
+      ],
+      "triggers": [
+        "FP1SMK10CE01",
+        "FP1SMK10CP01"
+      ],
+      "steps": [
+        "예비 배연·제연팬 기동 및 자동차압 댐퍼 개방 확인"
+      ],
+      "risk_actions": [],
+      "high_risk": false
+    },
+    {
+      "id": "FOP-COM-FLT",
+      "title": "R형 수신기 감지기 포인트 값 고정",
+      "sectors": [
+        "*"
+      ],
+      "triggers": [],
+      "steps": [
+        "중계기 통신 점검 및 예비 감지기 전환"
+      ],
+      "risk_actions": [],
+      "high_risk": false,
+      "role": "flatline"
+    },
+    {
+      "id": "FOP-COM-SPK",
+      "title": "감지 루프 순간 잡음 (스파이크)",
+      "sectors": [
+        "*"
+      ],
+      "triggers": [],
+      "steps": [
+        "실드 배선 절연저항 점검"
+      ],
+      "risk_actions": [],
+      "high_risk": false,
+      "role": "spike"
+    }
+  ],
+  "a0_drawings": [],
+  "interlocks": [
+    {
+      "aop_id": "FOP-301-SPR",
+      "target": "FP1PMP20AA02",
+      "fault": "VALVE_STUCK_LOW",
+      "steps": [
+        {
+          "no": 1,
+          "req_depth": -1,
+          "kks": "FP1PMP10AP01",
+          "check": {
+            "kind": "below",
+            "tag": "FP1PMP10CP01",
+            "value": 11.2
+          },
+          "text": "주 소화펌프 토출압 11.2 bar 이하 확인"
+        },
+        {
+          "no": 2,
+          "req_depth": 0,
+          "kks": "FP1PMP20AA03",
+          "check": {
+            "kind": "at_least",
+            "tag": "FP1PMP20CG03",
+            "value": 50.0
+          },
+          "text": "소화수 우회 순환밸브 50% 이상 개방 확인"
+        },
+        {
+          "no": 3,
+          "req_depth": 0,
+          "kks": "FP1PMP20AA02",
+          "check": {
+            "kind": "loto"
+          },
+          "text": "소방 차단 LOTO 점검표 서명 확인"
+        }
+      ]
+    }
+  ],
+  "symbol_legend": [
+    {
+      "class": "pump",
+      "label": "펌프",
+      "shape": "원 + 삼각 받침 + 토출구",
+      "kinds": [
+        "pump",
+        "fire_pump"
+      ]
+    },
+    {
+      "class": "valve",
+      "label": "밸브",
+      "shape": "나비넥타이 (▷◁)",
+      "kinds": [
+        "valve"
+      ]
+    },
+    {
+      "class": "fan",
+      "label": "팬 · 공조기",
+      "shape": "원 + 날개",
+      "kinds": [
+        "fan",
+        "damper"
+      ]
+    },
+    {
+      "class": "exchanger",
+      "label": "열교환기 · 칠러",
+      "shape": "원 + 지그재그 관",
+      "kinds": [
+        "exchanger"
+      ]
+    },
+    {
+      "class": "vessel",
+      "label": "용기 · 탱크 · 헤드",
+      "shape": "세로 캡슐",
+      "kinds": [
+        "tank",
+        "manifold",
+        "sensor"
+      ]
+    },
+    {
+      "class": "breaker",
+      "label": "차단기 · 개폐기",
+      "shape": "사각 + X",
+      "kinds": [
+        "breaker"
+      ]
+    },
+    {
+      "class": "generator",
+      "label": "발전기",
+      "shape": "원 + 사인파",
+      "kinds": [
+        "generator"
+      ]
+    },
+    {
+      "class": "panel",
+      "label": "배전반 · 수신기 · 제어반",
+      "shape": "사각 + 가로줄",
+      "kinds": [
+        "panel",
+        "alarm_panel"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-09-25",
+      "drawing": "FPD-302-SPR",
+      "kind": "revision",
+      "rev": "Rev.4",
+      "note": "NFPA 스프링클러 알람밸브 계통 개정"
+    }
+  ],
+  "physics": {
+    "valve": "FP1PMP20AA02",
+    "bypass": "FP1PMP20AA03",
+    "tag_valve": "FP1PMP20CG02",
+    "tag_bypass": "FP1PMP20CG03",
+    "tag_flow": "FP1PMP20CF01",
+    "tag_pump": "FP1PMP10CP01",
+    "tag_hot": "FP1SPR10CT01",
+    "qd": 1600.0,
+    "u0": 0.78,
+    "kb": 0.42,
+    "p0": 8.5,
+    "p_gain": 1.4,
+    "t0": 24.0,
+    "tin": 12.0,
+    "m": 11000.0,
+    "advection_ms": 4000,
+    "shown": [
+      "FP1PMP20CG02",
+      "FP1PMP20CG03",
+      "FP1PMP20CF01",
+      "FP1PMP10CP01",
+      "FP1SPR10CT01"
+    ],
+    "drift_tag": "FP1SPR10CP01",
+    "drift_bias": -3.1
+  }
+}

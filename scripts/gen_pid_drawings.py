@@ -38,6 +38,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEED = os.path.join(ROOT, "core", "fixtures", "synthetic_db.json")
 AIDC_SEED = os.path.join(ROOT, "core", "fixtures", "aidc_db.json")
+BME_SEED = os.path.join(ROOT, "core", "fixtures", "building_mep_db.json")
+ELC_SEED = os.path.join(ROOT, "core", "fixtures", "electrical_db.json")
+FPD_SEED = os.path.join(ROOT, "core", "fixtures", "fire_safety_db.json")
 
 FONT_DIR = r"C:\Windows\Fonts" if os.name == "nt" else "/usr/share/fonts"
 GOTHIC = os.path.join(FONT_DIR, "malgun.ttf")
@@ -81,6 +84,11 @@ MEDIUM_STYLE = {
     # AI 데이터센터: 냉각수 · 냉수는 실선, 공조 냉기는 일점쇄선, 광 네트워크는 짧은 점선
     "airflow": ("dashdot", 3),
     "network": ("dot", 2),
+    # 소방 · 전기 · 건축 MEP
+    "fire_water": ("solid", 3),
+    "hot_water": ("solid", 3),
+    "signal": ("dot", 2),
+    "smoke": ("dashdot", 3),
 }
 
 GUIDE_LINES = [
@@ -143,6 +151,93 @@ DOMAINS = {
             ],
             "code_head": "Asset",
             "trip_head": "Shutdown limit",
+        },
+    },
+    "building_mep": {
+        "seed": BME_SEED,
+        "scenarios": "building_mep_scenarios.json",
+        "guide": [
+            "1. 모든 설비 코드는 BIM 12자리 규격(BM1...)을 따른다. 센서 태그의 C 다음 글자는 측정 종류를 뜻한다.",
+            "2. 실선은 냉온수 · 냉수, 점선은 전력, 일점쇄선은 공조 · 제연 기류를 나타낸다.",
+            "3. 이 도면은 합성 시험용(산업 도면 1위 건축·MEP)이며 실제 건물과 관계가 없다.",
+        ],
+        "code_head": "BIM",
+        "trip_head": "정지한계",
+        "card_code": "BIM 코드",
+        "card_sub": "스마트 빌딩 랜드마크 A동 · 공조·설비 순시 기록 (합성)",
+        "card_guide": [
+            "1. 점검표는 순시 직후 작성하고 BMS 중앙감시실로 전송한다.",
+            "2. 아날로그 차압계 실측값을 그대로 기입한다.",
+            "3. 정비 시 PTW 및 LOTO 잠금표지를 확인한다.",
+        ],
+        "card_memo": ["현장 차압계 정상", "BMS 표시와 다름"],
+        "a0_note": "건축 코어 · 공조 · 배관 · BMS 계통도 종합도입니다.",
+        "en": {
+            "guide": [
+                "1. All equipment codes follow the 12-char BIM format (BM1...). The letter after C indicates the measured quantity.",
+                "2. Solid: chilled/hot water, dashed: power, dash-dot: HVAC airflow.",
+                "3. Synthetic test drawing (#1 Building MEP), unrelated to any real facility.",
+            ],
+            "code_head": "BIM",
+            "trip_head": "Trip limit",
+        },
+    },
+    "electrical": {
+        "seed": ELC_SEED,
+        "scenarios": "electrical_scenarios.json",
+        "guide": [
+            "1. 모든 설비 코드는 IEC 12자리 규격(EL1...)을 따른다. 센서 태그의 C 다음 글자는 측정 종류를 뜻한다.",
+            "2. 점선은 특고압/저압 전력선, 실선은 변압기 유냉, 일점쇄선은 환기 제연을 나타낸다.",
+            "3. 이 도면은 합성 시험용(산업 도면 2위 전기·수변전)이며 실제 계통과 관계가 없다.",
+        ],
+        "code_head": "IEC",
+        "trip_head": "차단한계",
+        "card_code": "IEC 코드",
+        "card_sub": "제1산업 변전·배선 계통 · 전기안전 순시 기록 (합성)",
+        "card_guide": [
+            "1. 점검표는 순시 직후 작성하고 전력제어실로 전송한다.",
+            "2. 현장 클램프미터 실측 전류값을 그대로 기입한다.",
+            "3. 활선 · 차단 작업 시 PTW 및 활선 LOTO를 확인한다.",
+        ],
+        "card_memo": ["현장 클램프미터 정상", "SCADA 표시와 다름"],
+        "a0_note": "수변전 · 주배전반 · MCC · 분전 · 비상발전 종합 결선도입니다.",
+        "en": {
+            "guide": [
+                "1. All circuit codes follow the 12-char IEC format (EL1...). The letter after C indicates the measured quantity.",
+                "2. Dashed: power feeder, solid: cooling oil, dash-dot: ventilation airflow.",
+                "3. Synthetic test drawing (#2 Electrical SLD & Wiring), unrelated to any real substation.",
+            ],
+            "code_head": "IEC",
+            "trip_head": "Trip limit",
+        },
+    },
+    "fire_safety": {
+        "seed": FPD_SEED,
+        "scenarios": "fire_safety_scenarios.json",
+        "guide": [
+            "1. 모든 소방 설비 코드는 NFPA 12자리 규격(FP1...)을 따른다. 센서 태그의 C 다음 글자는 측정 종류를 뜻한다.",
+            "2. 실선은 소화수 배관, 점선은 R형 감지기 신호·전원, 일점쇄선은 제연 풍량을 나타낸다.",
+            "3. 이 도면은 합성 시험용(산업 도면 3위 소방·방재)이며 실제 소방시설과 관계가 없다.",
+        ],
+        "code_head": "NFPA",
+        "trip_head": "동작한계",
+        "card_code": "NFPA 코드",
+        "card_sub": "방재센터 종합 소방설비 · 현장 순시 기록 (합성)",
+        "card_guide": [
+            "1. 점검표는 순시 직후 작성하고 종합방재센터로 전송한다.",
+            "2. 현장 압력계 실측값을 그대로 기입한다.",
+            "3. 소방 배관 차단 시 화기·차단허가(LOTO)를 확인한다.",
+        ],
+        "card_memo": ["현장 압력계 정상", "R형 수신반 표시와 다름"],
+        "a0_note": "소화펌프 · 스프링클러 · 옥내소화전 · R형 수신반 · 제연 종합도입니다.",
+        "en": {
+            "guide": [
+                "1. All fire protection codes follow the 12-char NFPA format (FP1...). The letter after C indicates quantity.",
+                "2. Solid: fire-water piping, dotted: R-panel alarm signal, dash-dot: smoke control airflow.",
+                "3. Synthetic test drawing (#3 Fire Protection & Alarm), unrelated to any real building.",
+            ],
+            "code_head": "NFPA",
+            "trip_head": "Trip limit",
         },
     },
 }
@@ -1161,13 +1256,19 @@ def main():
         print(f"심볼 표본: 학습 {n_train} · 시험 {n_test} · 훼손 도면 3단계 × {len(db['drawings'])}장 → {out}")
         return
     global CFG, LANG
-    args = sys.argv[1:]
-    if len(args) >= 2 and args[0] == "--lang":
-        LANG = args[1]
-        args = args[2:]
-    if len(args) >= 2 and args[0] == "--domain":
-        CFG = DOMAINS[args[1]]
-        args = args[2:]
+    raw_args = sys.argv[1:]
+    args = []
+    i = 0
+    while i < len(raw_args):
+        if raw_args[i] == "--lang" and i + 1 < len(raw_args):
+            LANG = raw_args[i + 1]
+            i += 2
+        elif raw_args[i] == "--domain" and i + 1 < len(raw_args):
+            CFG = DOMAINS[raw_args[i + 1]]
+            i += 2
+        else:
+            args.append(raw_args[i])
+            i += 1
     if LANG == "en":
         # 영어 화면용 마스터만 (그림만: 배관 · 심볼 좌표와 판독 정답은 한국어 마스터의 JSON 이 그대로 맞습니다)
         masters = args[0] if len(args) > 0 else os.path.join(ROOT, "core", "fixtures", "drawings", "en")

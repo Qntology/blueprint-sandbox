@@ -57,8 +57,8 @@ export function StageBar({ detail, onOpen, lanes, tail }: { detail: Detail | nul
               Stage {n}.{" "}
               {s?.name ??
                 [
-                  t("SigLIP2 크롭", "SigLIP2 Crop"),
-                  t("gocr 판독 + 대장 교정", "gocr Read + Register Fix"),
+                  t("GravityOCR-KO 크롭", "GravityOCR-KO Crop"),
+                  t("GravityOCR-KO 판독 + 대장 교정", "GravityOCR-KO Read + Register Fix"),
                   t("Gate 1~2 원장 대조", "Gate 1~2 Ledger Check"),
                   t("Gate 3 + Zoro-1 판단", "Gate 3 + Zoro-1 Verdict"),
                   t(`Zoro-1 ${terms.procedure} 초안`, `Zoro-1 ${terms.procedure} Draft`),
@@ -105,8 +105,8 @@ function Scan({ detail }: { detail: Detail }) {
     return (
       <p className="callout">
         {t(
-          "이 사건은 현장 스캔이 없는 신호 알람이라 문서 모델(SigLIP2 · gocr)을 GPU 에 올리지 않고 바로 Zoro-1 판단으로 갔습니다 (SharedResidency: 한 번에 한 모델).",
-          "This incident is a signal alarm with no field scan, so the document models (SigLIP2 · gocr) were not loaded onto the GPU and it went straight to the Zoro-1 verdict (SharedResidency: one model at a time).",
+          "이 사건은 현장 스캔이 없는 신호 알람이라 문서 모델(GravityOCR-KO)을 GPU 에 올리지 않고 바로 Zoro-1 판단으로 갔습니다 (SharedResidency: 한 번에 한 모델).",
+          "This incident is a signal alarm with no field scan, so the document model (GravityOCR-KO) was not loaded onto the GPU and it went straight to the Zoro-1 verdict (SharedResidency: one model at a time).",
         )}
       </p>
     );
@@ -114,7 +114,7 @@ function Scan({ detail }: { detail: Detail }) {
   return (
     <>
       <div className="timeline-strip">
-        {t("[GPU 상주 타임라인]", "[GPU Residency Timeline]")} <b>{t("규칙 · SigLIP2 비전", "Rules · SigLIP2 Vision")}</b> {duration(stages[0]?.ms ?? 0)} ➔ <b>{t("gocr 비전 → 언어", "gocr Vision → Language")}</b>{" "}
+        {t("[GPU 상주 타임라인]", "[GPU Residency Timeline]")} <b>{t("규칙 · GravityOCR-KO 비전", "Rules · GravityOCR-KO Vision")}</b> {duration(stages[0]?.ms ?? 0)} ➔ <b>{t("GravityOCR-KO 비전 → 언어", "GravityOCR-KO Vision → Language")}</b>{" "}
         {duration(stages[1]?.ms ?? 0)}
       </div>
       {detail.reports.map((r, i) => (
@@ -166,7 +166,7 @@ function Scan({ detail }: { detail: Detail }) {
               <thead>
                 <tr>
                   <th>{t("항목", "Item")}</th>
-                  <th>{t("gocr 원문", "gocr Raw")}</th>
+                  <th>{t("GravityOCR-KO 원문", "GravityOCR-KO Raw")}</th>
                   <th>{t("대장 교정", "Register Fix")}</th>
                   <th>{t("편집 거리", "Edit Distance")}</th>
                 </tr>
@@ -802,8 +802,8 @@ function ArchiveView({ doc }: { doc: ArchiveDoc }) {
 
 /** 상세 서랍 제목 (그릴 때마다 불러 화면 언어를 따릅니다) */
 const TITLES = (): Record<string, string> => ({
-  "1": tr("🔍 [Stage 1 & 2 상세] SigLIP2 시각 앵커 조각 계획 & gocr + Lattice 대장 교정 결과", "🔍 [Stage 1 & 2 Detail] SigLIP2 Visual-Anchor Crop Plan & gocr + Lattice Register Correction"),
-  "2": tr("🔍 [Stage 1 & 2 상세] SigLIP2 시각 앵커 조각 계획 & gocr + Lattice 대장 교정 결과", "🔍 [Stage 1 & 2 Detail] SigLIP2 Visual-Anchor Crop Plan & gocr + Lattice Register Correction"),
+  "1": tr("🔍 [Stage 1 & 2 상세] GravityOCR-KO (GLM-SigLiT) 크롭 계획 & 대장 교정 결과", "🔍 [Stage 1 & 2 Detail] GravityOCR-KO (GLM-SigLiT) Crop Plan & Register Correction"),
+  "2": tr("🔍 [Stage 1 & 2 상세] GravityOCR-KO (GLM-SigLiT) 크롭 계획 & 대장 교정 결과", "🔍 [Stage 1 & 2 Detail] GravityOCR-KO (GLM-SigLiT) Crop Plan & Register Correction"),
   "3": tr("⚖️ [Stage 3 상세] Gate 1 형식 심사 & Gate 2 3중 진실 정합성 교차 대조", "⚖️ [Stage 3 Detail] Gate 1 Format Review & Gate 2 Triple-Truth Cross-Check"),
   "4": tr("🧠 [Stage 4 상세] Gate 3 마인드맵 파급 분석 & Zoro-1 포인터 판단 (jev_head)", "🧠 [Stage 4 Detail] Gate 3 Mind Map Propagation Analysis & Zoro-1 Pointer Verdict (jev_head)"),
   "5": tr("✍️ [Stage 5 상세] Zoro-1 글쓰기 조치 절차서 초안 · Factcheck 수치 검증 · 최종 결재", "✍️ [Stage 5 Detail] Zoro-1 Action Procedure Draft · Factcheck Figure Check · Final Approval"),

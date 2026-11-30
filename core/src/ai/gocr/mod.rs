@@ -11,6 +11,7 @@
 
 pub mod config;
 pub mod image;
+pub mod siglit;
 pub mod text;
 pub mod vision;
 
@@ -511,6 +512,101 @@ impl LanguageDecoder for GocrLanguage {
 pub type GocrEngine = OcrEngine<GocrVision, GocrLanguage>;
 
 impl GocrEngine {
+    pub fn config(&self) -> &GocrConfig {
+        &self.encoder().cfg
+    }
+
+    /// CogViT 14×14 `post_layernorm` 특징(비정규화, 행 우선 `[B, rows*cols, v_hidden]`)을 추출합니다.
+    pub fn encode_raw_post_norm_grids(
+        &self,
+        images: &[&::image::RgbImage],
+        max_patches: usize,
+    ) -> Result<Vec<(usize, usize, u32, u32, Vec<f32>)>> {
+        if images.is_empty() {
+            return Ok(Vec::new());
+        }
+        use rayon::prelude::*;
+        let cfg = self.config();
+        let prepared: Vec<PreparedImage> = images
+            .par_iter()
+            .map(|im| image::prepare_for_grid(im, cfg.v_patch, cfg.v_merge, max_patches))
+            .collect::<Result<_>>()?;
+        let mut groups: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
+        for (i, p) in prepared.iter().enumerate() {
+            groups.entry((p.grid_h, p.grid_w)).or_default().push(i);
+        }
+        let mut out: Vec<Option<(usize, usize, u32, u32, Vec<f32>)>> = (0..images.len()).map(|_| None).collect();
+        let mut res = self.residency().lock().unwrap_or_else(|p| p.into_inner());
+        let handles = res.enter(self.spec(), &super::ocr::vision_phase())?;
+        let device = res.device().clone();
+        for ((gh, gw), members) in groups {
+            for chunk in members.chunks((MAX_BATCH_PATCHES / (gh * gw)).max(1)) {
+                let batch_imgs: Vec<&PreparedImage> = chunk.iter().map(|&i| &prepared[i]).collect();
+                let post = vision::encode_post_norm_batch(cfg, &handles[0], &batch_imgs, &device)?;
+                let grid = vision::unshuffle_merge_grid(&post, chunk.len(), gh, gw, cfg.v_merge)?
+                    .to_device(&Device::Cpu)?
+                    .to_dtype(candle_core::DType::F32)?;
+                let flat = grid.flatten_all()?.to_vec1::<f32>()?;
+                let each = gh * gw * cfg.v_hidden;
+                for (j, &idx) in chunk.iter().enumerate() {
+                    let (w, h) = images[idx].dimensions();
+                    out[idx] = Some((gh, gw, w, h, flat[j * each..(j + 1) * each].to_vec()));
+                }
+            }
+        }
+        Ok(out.into_iter().flatten().collect())
+    }
+
+    /// CogViT 14×14 특징을 `siglit` 헤드(없으면 raw 정규화)로 `PatchGrid` 로 투영합니다.
+    pub fn encode_vision_grids(
+        &self,
+        images: &[&::image::RgbImage],
+        max_patches: usize,
+        head: Option<&siglit::SiglitHead>,
+    ) -> Result<Vec<super::siglip2::PatchGrid>> {
+        let raw_grids = self.encode_raw_post_norm_grids(images, max_patches)?;
+        let hidden = self.config().v_hidden;
+        raw_grids
+            .into_iter()
+            .map(|(rows, cols, width, height, raw)| {
+                if let Some(h) = head {
+                    return h.project_grid(&raw, rows, cols, width, height);
+                }
+                let mut patches = raw;
+                let mut pooled = vec![0f32; hidden];
+                let norm = |v: &mut [f32]| {
+                    let s = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+                    if s > 1e-8 {
+                        let inv = 1.0 / s;
+                        v.iter_mut().for_each(|x| *x *= inv);
+                    }
+                };
+                for p in patches.chunks_mut(hidden) {
+                    norm(p);
+                    pooled.iter_mut().zip(p.iter()).for_each(|(a, b)| *a += *b);
+                }
+                norm(&mut pooled);
+                Ok(super::siglip2::PatchGrid { rows, cols, dim: hidden, patches, pooled, width, height })
+            })
+            .collect()
+    }
+
+    /// 공유 토큰 임베딩(`token_embd.weight`) + `SiglitHead` 텍스트 인코더로 문구 벡터를 뽑습니다 (GPU 비사용).
+    pub fn encode_siglit_phrases(&self, head: &siglit::SiglitHead, phrases: &[String]) -> Result<Vec<Vec<f32>>> {
+        let dec = self.decoder();
+        phrases
+            .iter()
+            .map(|p| {
+                let ids = dec.tokenizer.encode(p)?.ids;
+                let ids = if ids.is_empty() { vec![dec.cfg.eos[0]] } else { ids };
+                let embeds = dec.embed(&ids, &Device::Cpu)?;
+                head.encode_text_embeds(&embeds)
+            })
+            .collect()
+    }
+}
+
+impl GocrEngine {
     /// teacher forcing 진단: 입력마다 [`GocrLanguage::score`]. 비전 → 언어 단계 전환은 인식과 같습니다.
     pub fn score(&self, inputs: &[GocrInput], targets: &[Vec<u32>]) -> Result<Vec<Vec<(f32, u32)>>> {
         self.run(inputs, |i, lang, ctx, weights, f| lang.score(&lang.decoder(weights), &f, &targets[i], ctx.residency.device()))
@@ -599,8 +695,8 @@ pub fn open_variant(model_dir: &Path, residency: SharedResidency, max_tokens: us
         Variant::Auto => load_active_on(model_dir, &device)?,
         Variant::Q8 => load_active(model_dir)?,
     };
-    if active.architecture != "gocr" {
-        bail!("gocr 모델 폴더가 아닙니다: {} ({})", model_dir.display(), active.architecture);
+    if !matches!(active.architecture.as_str(), "GravityOCR-KO" | "gocr") {
+        bail!("GravityOCR-KO 모델 폴더가 아닙니다: {} ({})", model_dir.display(), active.architecture);
     }
     open_paths(model_dir, &active.path, active.mmproj.as_deref(), residency, max_tokens, strategy)
 }
@@ -614,7 +710,8 @@ pub fn open_paths(model_dir: &Path, path: &Path, mmproj: Option<&Path>, residenc
     let vision = GocrVision { cfg: Arc::clone(&cfg), batching };
     let diffusion = BlockDiffusion::resolve(&file, model_dir)?.map(|d| d.validate(cfg.vocab)).transpose()?;
     // 🌟 [VOCAB TRIM] 파일이 잘라 둔 출력 투영(남긴 행만)이면 그 행이 기준이고, 실행 규칙(`BLUEPRINT_TRIM` · `BLUEPRINT_TRIM_LANGS`)으로 더 줄입니다.
-    let trim = super::trim::HeadSource::from_env("gocr", "output.weight", HeadMap::from_file(&file, "gocr", cfg.vocab)?)?;
+    let arch = file.meta_str("general.architecture")?;
+    let trim = super::trim::HeadSource::from_env("GravityOCR-KO", "output.weight", HeadMap::from_file(&file, arch, cfg.vocab)?)?;
     let head = trim.head_for(&file, &tokenizer, cfg.vocab, trim.langs)?.map(Arc::new);
     let language = GocrLanguage { cfg, file: Arc::clone(&file), tokenizer, max_tokens, diffusion, strategy, head: std::sync::RwLock::new(head), trim, run: std::sync::Mutex::new(()) };
     let engine = OcrEngine::from_file(file, residency, vision, language)?.with_prepare(vision::PREPARE);

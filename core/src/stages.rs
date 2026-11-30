@@ -47,8 +47,8 @@ pub struct StageRecord {
 }
 
 pub const NAMES: [(&str, &str); 5] = [
-    ("SigLIP2 크롭", "SigLIP2"),
-    ("gocr 판독 + 대장 교정", "gocr + Lattice"),
+    ("GravityOCR-KO 크롭", "GravityOCR-KO"),
+    ("GravityOCR-KO 판독 + 대장 교정", "GravityOCR-KO + Lattice"),
     ("Gate 1~2 원장 대조", "규칙"),
     ("Gate 3 + Zoro-1 판단", "Zoro-1 판단"),
     ("Zoro-1 AOP 초안", "Zoro-1 글쓰기"),

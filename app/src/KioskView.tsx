@@ -92,6 +92,8 @@ export function KioskView() {
   const terms: Terms = domain?.terms ?? (lang === "en" ? PLANT_TERMS_EN : PLANT_TERMS);
   const aidc = domain?.mode === "aidc";
   const EXCUSES = aidc ? aidcExcuses() : plantExcuses();
+  const mode = domain?.mode ?? "power_plant";
+  const lotoWord = aidc ? "LoTo" : "LOTO";
   // "대상 KKS 코드" · "대상 자산코드" (용어가 이미 "코드" 로 끝나면 덧붙이지 않습니다). 영어는 "KKS Code" · "Asset Code".
   const codeLabel = t(
     terms.code.endsWith("코드") ? `대상 ${terms.code}` : `대상 ${terms.code} 코드`,
@@ -100,7 +102,7 @@ export function KioskView() {
   const STEPS = [
     t("도면/계기 스캔", "Scan Drawing/Gauge"),
     t("관할 섹터 선택", "Choose Sector"),
-    t(`판독값 · ${aidc ? "LoTo" : "LOTO"} 서명`, `Readings · ${aidc ? "LoTo" : "LOTO"} Sign-off`),
+    t(`판독값 · ${lotoWord} 서명`, `Readings · ${lotoWord} Sign-off`),
     t(`${terms.control_room} 전송`, `Send to ${terms.control_room}`),
   ];
   const [scanImage, setScanImage] = useState<string | null>(null);
@@ -364,9 +366,16 @@ export function KioskView() {
       </div>
     );
   };
-  const eg = aidc
-    ? { id: "FE-205", kks: "DC1MNF10MV01", tag: t("DC1MNF10CP01 (모르면 비워 두세요)", "DC1MNF10CP01 (leave blank if unknown)"), moc: "MOP-2026-1104", old: "3.0", now: "3.5", unit: "bar" }
-    : { id: "E205", kks: "10MAA10ST001", tag: t("10MAA10CP001 (모르면 비워 두세요)", "10MAA10CP001 (leave blank if unknown)"), moc: "MOC-2026-1104", old: "29.0", now: "31.0", unit: "MPa" };
+  const eg =
+    mode === "aidc"
+      ? { id: "FE-205", kks: "DC1MNF10MV01", tag: t("DC1MNF10CP01 (모르면 비워 두세요)", "DC1MNF10CP01 (leave blank if unknown)"), moc: "MOP-2026-1104", old: "3.0", now: "3.5", unit: "bar" }
+      : mode === "building_mep"
+        ? { id: "FE-405", kks: "BM1CHW10AP01", tag: t("BM1CHW10CP01 (모르면 비워 두세요)", "BM1CHW10CP01 (leave blank if unknown)"), moc: "MOP-2026-4104", old: "3.8", now: "4.2", unit: "bar" }
+        : mode === "electrical"
+          ? { id: "FE-205", kks: "EL1MCC10AP01", tag: t("EL1MCC10CP01 (모르면 비워 두세요)", "EL1MCC10CP01 (leave blank if unknown)"), moc: "MOP-2026-2104", old: "3.5", now: "3.9", unit: "bar" }
+          : mode === "fire_safety"
+            ? { id: "FE-305", kks: "FP1PMP10AP01", tag: t("FP1PMP10CP01 (모르면 비워 두세요)", "FP1PMP10CP01 (leave blank if unknown)"), moc: "MOP-2026-3104", old: "9.8", now: "10.6", unit: "bar" }
+            : { id: "E205", kks: "10MAA10ST001", tag: t("10MAA10CP001 (모르면 비워 두세요)", "10MAA10CP001 (leave blank if unknown)"), moc: "MOC-2026-1104", old: "29.0", now: "31.0", unit: "MPa" };
   const example = (s: string) => t(`예: ${s}`, `e.g. ${s}`);
 
   return (
@@ -389,7 +398,12 @@ export function KioskView() {
         </section>
       ) : phase === "start" ? (
         <section className="kiosk-card start">
-          <h2>{aidc ? t("현장 점검표, 매니폴드 압력계 사진, 또는 Red-line 변경도(MEP · MOP)를 스캐너에 넣어 주세요", "Place a field inspection sheet, a manifold pressure gauge photo, or a Red-line change drawing (MEP · MOP) in the scanner") : t("현장 점검표, 아날로그 게이지 사진, 또는 수기 수정 도면(Red-line P&ID)을 스캐너에 넣어 주세요", "Place a field inspection sheet, an analog gauge photo, or a hand-marked drawing (Red-line P&ID) in the scanner")}</h2>
+          <h2>
+            {t(
+              `현장 점검표, 아날로그 계기 사진, 또는 Red-line 변경 도면(${terms.drawing} · ${terms.change})을 스캐너에 넣어 주세요`,
+              `Place a field inspection sheet, analog gauge photo, or Red-line change drawing (${terms.drawing} · ${terms.change}) in the scanner`,
+            )}
+          </h2>
           <p className="lead">{t("도면과 계기판 수치를 자동으로 읽어 칸을 채워 드립니다. 스캔할 도면이 없어도 현장 수치를 입력할 수 있습니다.", "We read the drawing and gauge values and fill in the form for you. No drawing to scan? You can still enter field values.")}</p>
           {error && <p className="error">{error}</p>}
           <div className="start-actions">
@@ -411,7 +425,7 @@ export function KioskView() {
         <section className="bot-card">
           <div className="spinner" />
           <p>{t("도면 · 점검표를 읽고 있습니다", "Reading the drawing and inspection sheet")}</p>
-          <h1>{t("SigLIP2 로 읽을 곳을 고르고 gocr 로 글자를 읽습니다", "SigLIP2 picks where to read, then gocr reads the text")}</h1>
+          <h1>{t("GravityOCR-KO 로 도면 영역을 찾고 글자를 읽습니다", "GravityOCR-KO locates regions and reads the text")}</h1>
         </section>
       ) : phase === "pick" ? (
         <section className="kiosk-card">
@@ -535,7 +549,17 @@ export function KioskView() {
               rows={3}
               maxLength={300}
               value={excuseText}
-              placeholder={aidc ? t("예: 2층 매니폴드 퀵커플러 교체 뒤 누수 점검 중", "e.g. Leak check after replacing a 2F manifold quick coupler") : t("예: 1층 윤활유 냉각기 스트레이너 차압 청소 중", "e.g. Cleaning the 1F lube oil cooler strainer (differential pressure)")}
+              placeholder={
+                aidc
+                  ? t("예: 2층 매니폴드 퀵커플러 교체 뒤 누수 점검 중", "e.g. Leak check after replacing a 2F manifold quick coupler")
+                  : mode === "electrical"
+                    ? t("예: 특고압 VCB 차단기 적외선 열화상 점검 중", "e.g. Inspecting HV VCB breaker thermal camera reading")
+                    : mode === "fire_safety"
+                      ? t("예: 2층 알람밸브 2차측 드레인 압력 점검 중", "e.g. Checking 2F alarm valve secondary drain pressure")
+                      : mode === "building_mep"
+                        ? t("예: 공조기 AHU-01 필터 차압 점검 중", "e.g. Checking AHU-01 filter differential pressure")
+                        : t("예: 1층 윤활유 냉각기 스트레이너 차압 청소 중", "e.g. Cleaning the 1F lube oil cooler strainer (differential pressure)")
+              }
               onChange={(e) => setExcuseText(e.target.value)}
             />
           )}

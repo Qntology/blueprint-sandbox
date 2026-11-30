@@ -1,24 +1,9 @@
 //! 모델 폴더 · 모델 목록 · 상태 · 삭제 · zoro-gravity 에서 가져오기.
 //!
-//! 모델은 저장소가 아니라 OS 의 앱 데이터 폴더에 둡니다 (zoro-gravity · logis-center 와 같은 방식).
-//!
-//! | OS | 위치 |
-//! | --- | --- |
-//! | Windows | `%LOCALAPPDATA%\blueprint\models` (`C:\Users\<사용자>\AppData\Local\...`) |
-//! | macOS | `~/Library/Application Support/blueprint/models` |
-//! | Linux | `$XDG_DATA_HOME/blueprint/models` (없으면 `~/.local/share/blueprint/models`) |
-//!
-//! 모델은 zoro-gravity 와 같습니다 (`zoro` 판단 · 글쓰기, `gocr` 문서 인식, `siglip2` 크롭). 그래서 zoro-gravity 가 이미 받아 둔
-//! 모델이 있으면 내려받지 않고 가져옵니다 ([`import_from`]). 큰 가중치(GGUF · safetensors)는 하드 링크로 걸어 디스크를 두 번 쓰지 않고,
-//! 작은 파일(`active.json`, 크롭 앵커 `crop_probe.bin` 등)은 복사합니다. 작은 파일은 앱이 고쳐 쓸 수 있어서 두 앱이 같은 파일을 보면 안 됩니다.
-//! 하드 링크를 걸 수 없으면 (다른 드라이브 등) 큰 파일도 복사합니다.
-//!
-//! 검색용 모델 두 가지는 선택입니다 (없어도 앱은 돌고, 검색이 규칙 · 글자 경로만 씁니다).
-//! - `embed`: granite-embedding-97m-multilingual-r2 (IBM, Apache-2.0). logis-center 가 받아 둔 것이 있으면 가져오고, 없으면 Hugging Face 에서 받습니다.
-//! - `stanza`: Stanza en · ko 품사 · 원형 ONNX. 공개 저장소가 없어 `stanza-onnx-export` 로 변환한 폴더(`onnx_final`)에서 가져옵니다
-//!   (`BLUEPRINT_STANZA_FROM` 또는 `blueprint-models import stanza <폴더>`).
-//!
-//! 다운로드는 `download` 기능에 있습니다. 코어 엔진은 폴더 위치만 씁니다.
+//! - 공식 Hugging Face 원본(`trillionlabs/Zoro-1`, `trillionlabs/GravityOCR-KO`)을 `<모델>/bf16/` 에 먼저 내려받고,
+//!   앱/런타임이 처음 쓸 때 또는 다운로드 직후 로컬 스트리밍 변환으로 Q8_0 GGUF · BF16 mmproj · 피라미드 GGUF 를 만듭니다.
+//! - zoro-gravity 가 이미 받아 둔 모델이 있으면 큰 가중치(GGUF · safetensors)는 하드 링크로 공유하고, 작은 파일만 복사합니다.
+//! - SigLIP 2 대신 `GravityOCR-KO` CogViT 14×14 격자 위 경량 GLM-SigLiT 헤드(`siglit_head.safetensors`) 로 도면 크롭 · 심볼 · 델타를 처리합니다.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -30,33 +15,24 @@ mod download;
 #[cfg(feature = "download")]
 pub use download::{download, Progress, MIRROR_ENV};
 
-/// 앱 데이터 폴더 이름
 pub const APP_DIR: &str = "blueprint";
-/// 모델 폴더를 직접 정하는 환경 변수 (시험 · 공용 저장소용)
 pub const MODELS_DIR_ENV: &str = "BLUEPRINT_MODELS_DIR";
-/// 가져올 모델 폴더를 정하는 환경 변수. 없으면 zoro-gravity 의 앱 데이터 폴더(`zorogravity/models`)를 봅니다.
 pub const IMPORT_FROM_ENV: &str = "BLUEPRINT_IMPORT_FROM";
-/// zoro-gravity 의 앱 데이터 폴더 이름
 pub const ZOROGRAVITY_APP_DIR: &str = "zorogravity";
-/// logis-center 의 앱 데이터 폴더 이름 (임베딩 모델을 가져옴)
 pub const LOGIS_APP_DIR: &str = "logis-center";
-/// 임베딩 모델을 가져올 폴더를 정하는 환경 변수 (없으면 logis-center 의 모델 폴더)
 pub const EMBED_FROM_ENV: &str = "BLUEPRINT_EMBED_FROM";
-/// Stanza 변환본(`stanza-onnx-export` 의 onnx_final)을 가져올 폴더를 정하는 환경 변수
 pub const STANZA_FROM_ENV: &str = "BLUEPRINT_STANZA_FROM";
 
-/// 가져올 곳
+pub const ZORO_MODEL: &str = "zoro";
+pub const GRAVITY_OCR_MODEL: &str = "GravityOCR-KO";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
-    /// zoro-gravity 모델 폴더의 같은 이름 하위 폴더
     ZoroGravity,
-    /// logis-center 모델 폴더의 이 하위 폴더 (`BLUEPRINT_EMBED_FROM` 이 있으면 그 폴더)
     LogisCenter(&'static str),
-    /// `BLUEPRINT_STANZA_FROM` (stanza-onnx-export 출력 폴더)
     StanzaExport,
 }
 
-/// 내려받을 파일 하나. `bytes` 는 진행률과 화면 표시에 쓰는 크기입니다 (실제 완료 판단은 서버가 알려 준 크기로 합니다).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ModelFile {
     pub name: &'static str,
@@ -69,17 +45,12 @@ const fn file(name: &'static str, bytes: u64) -> ModelFile {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ModelEntry {
-    /// 폴더 이름. `load_active` 와 예제가 이 이름을 씁니다.
     pub name: &'static str,
     pub label: &'static str,
     pub license: &'static str,
-    /// Hugging Face 저장소. 없으면 내려받지 못하고 직접 변환해서 넣습니다.
     pub repo: Option<&'static str>,
-    /// `active.json` 을 맨 뒤에 둡니다. 끝까지 받기 전에는 모델이 열리지 않습니다.
     pub files: &'static [ModelFile],
-    /// 내려받지는 않지만 가져올 때 함께 가져오는 파일 (있을 때만). 예: 학습한 크롭 앵커
     pub extras: &'static [&'static str],
-    /// 없으면 앱이 설정을 열어 받게 하는가 (검색용 모델은 선택이라 false)
     pub required: bool,
     pub source: Source,
 }
@@ -90,53 +61,111 @@ impl ModelEntry {
     }
 }
 
-pub const CATALOG: [ModelEntry; 5] = [
+const GRAVITY_OCR_EXTRAS: &[&str] = &[
+    "siglit_head.safetensors",
+    "crop_probe.bin",
+    "symbol_dict.bin",
+    "READY.json",
+    "block_diffusion.json",
+    "precision-q8.json",
+    "bf16/model.safetensors",
+    "bf16/config.json",
+    "bf16/processor_config.json",
+    "bf16/tokenizer.json",
+    "bf16/tokenizer_config.json",
+    "bf16/block_diffusion.json",
+    "bf16/generation_config.json",
+    "bf16/chat_template.jinja",
+];
+
+const ZORO_EXTRAS: &[&str] = &[
+    "READY.json",
+    "block_diffusion.json",
+    "precision-q8.json",
+    "bf16/model-00000.safetensors",
+    "bf16/model-00001.safetensors",
+    "bf16/model-00002.safetensors",
+    "bf16/model-00003.safetensors",
+    "bf16/model-00004.safetensors",
+    "bf16/model-00005.safetensors",
+    "bf16/model-00006.safetensors",
+    "bf16/model-00007.safetensors",
+    "bf16/model-00008.safetensors",
+    "bf16/model-00009.safetensors",
+    "bf16/model-00010.safetensors",
+    "bf16/model-00011.safetensors",
+    "bf16/model-00012.safetensors",
+    "bf16/model-00013.safetensors",
+    "bf16/model-00014.safetensors",
+    "bf16/model-00015.safetensors",
+    "bf16/model-00016.safetensors",
+    "bf16/model.safetensors.index.json",
+    "bf16/decision_head.pt",
+    "bf16/config.json",
+    "bf16/tokenizer.json",
+    "bf16/tokenizer_config.json",
+    "bf16/block_diffusion.json",
+    "bf16/generation_config.json",
+    "bf16/preprocessor_config.json",
+    "bf16/temperature.json",
+    "bf16/chat_template.jinja",
+];
+
+pub const CATALOG: [ModelEntry; 4] = [
     ModelEntry {
-        name: "zoro",
+        name: ZORO_MODEL,
         label: "Zoro-1 판단 · 글쓰기",
         license: "Apache-2.0",
-        repo: Some("Qntology/zoro-1-gguf"),
+        repo: Some("trillionlabs/Zoro-1"),
         files: &[
-            file("zoro-q8.gguf", 4_482_356_320),
-            file("mmproj-zoro-bf16.gguf", 667_052_960),
-            file("tokenizer.json", 19_989_510),
-            file("jev_head.safetensors", 5_245_232),
-            file("block_diffusion.json", 34),
-            file("active.json", 216),
+            file("bf16/model-00000.safetensors", 528_545_176),
+            file("bf16/model-00001.safetensors", 138_516_184),
+            file("bf16/model-00002.safetensors", 1_270_159_488),
+            file("bf16/model-00003.safetensors", 535_990_248),
+            file("bf16/model-00004.safetensors", 535_192_320),
+            file("bf16/model-00005.safetensors", 519_861_888),
+            file("bf16/model-00006.safetensors", 504_134_672),
+            file("bf16/model-00007.safetensors", 535_192_288),
+            file("bf16/model-00008.safetensors", 498_951_056),
+            file("bf16/model-00009.safetensors", 525_045_544),
+            file("bf16/model-00010.safetensors", 451_698_984),
+            file("bf16/model-00011.safetensors", 535_192_344),
+            file("bf16/model-00012.safetensors", 519_861_920),
+            file("bf16/model-00013.safetensors", 504_134_704),
+            file("bf16/model-00014.safetensors", 535_192_344),
+            file("bf16/model-00015.safetensors", 498_951_056),
+            file("bf16/model-00016.safetensors", 440_759_416),
+            file("bf16/model.safetensors.index.json", 56_758),
+            file("bf16/decision_head.pt", 5_247_335),
+            file("bf16/config.json", 2_876),
+            file("bf16/tokenizer.json", 19_989_510),
+            file("bf16/tokenizer_config.json", 1_172),
+            file("bf16/block_diffusion.json", 34),
+            file("bf16/generation_config.json", 134),
+            file("bf16/preprocessor_config.json", 443),
+            file("bf16/temperature.json", 30),
+            file("bf16/chat_template.jinja", 7_816),
         ],
-        extras: &[],
+        extras: ZORO_EXTRAS,
         required: true,
         source: Source::ZoroGravity,
     },
     ModelEntry {
-        name: "gocr",
-        label: "GravityOCR 문서 인식",
+        name: GRAVITY_OCR_MODEL,
+        label: "GravityOCR-KO 문서 인식 · 도면 크롭",
         license: "MIT",
-        repo: Some("Qntology/GravityOCR-KO-gguf"),
+        repo: Some("trillionlabs/GravityOCR-KO"),
         files: &[
-            file("gocr-q8.gguf", 715_315_392),
-            file("mmproj-gocr-bf16.gguf", 868_268_128),
-            file("tokenizer.json", 6_838_959),
-            file("block_diffusion.json", 237),
-            file("active.json", 216),
+            file("bf16/model.safetensors", 2_214_202_856),
+            file("bf16/config.json", 1_746),
+            file("bf16/processor_config.json", 1_334),
+            file("bf16/tokenizer.json", 6_838_959),
+            file("bf16/tokenizer_config.json", 448),
+            file("bf16/block_diffusion.json", 237),
+            file("bf16/generation_config.json", 172),
+            file("bf16/chat_template.jinja", 4_606),
         ],
-        extras: &[],
-        required: true,
-        source: Source::ZoroGravity,
-    },
-    ModelEntry {
-        name: "siglip2",
-        label: "SigLIP2 도면 · 점검표 크롭",
-        license: "Apache-2.0",
-        repo: Some("Qntology/siglip2-so400m-patch16-naflex-gguf"),
-        files: &[
-            file("siglip2-q8.gguf", 878_951_840),
-            file("mmproj-siglip2-bf16.gguf", 855_814_752),
-            file("tokenizer.json", 34_356_304),
-            file("active.json", 208),
-        ],
-        // 시각 앵커는 zoro-gravity 가 합성 서식으로 학습한 파일입니다. 없으면 크롭이 버리는 조각 없이 모두 읽습니다.
-        extras: &["crop_probe.bin", "precision-q8.json"],
+        extras: GRAVITY_OCR_EXTRAS,
         required: true,
         source: Source::ZoroGravity,
     },
@@ -166,19 +195,15 @@ pub const CATALOG: [ModelEntry; 5] = [
             file("ko/lemma_encoder.onnx", 1_045_877),
             file("ko/lemma_decoder.onnx", 3_664_307),
             file("ko/lemma_dict.json", 2_835_424),
-            // 사전을 마지막에 둡니다. vocab.json 이 있어야 그 언어를 여는데, 큰 파일을 다 가져오기 전에 열리지 않게
             file("en/vocab.json", 197_296),
             file("ko/vocab.json", 272_693),
         ],
-        // 나머지 10개 언어: 가져올 곳에 있으면 가져옵니다 (언어마다 0.3 ~ 0.8 GB). 일본어 · 중국어는 띄어 쓰지 않아 토크나이저도.
-        // 언어마다 vocab.json 을 마지막에 둡니다 (그 언어를 여는 표시라, 큰 파일을 다 가져오기 전에 열리지 않게).
         extras: STANZA_EXTRA_FILES,
         required: false,
         source: Source::StanzaExport,
     },
 ];
 
-/// Stanza 의 한국어 · 영어 밖 언어 파일 (있으면 가져옴)
 const STANZA_EXTRA_FILES: &[&str] = &[
     "de/pos.onnx", "de/pretrain_vocab.json", "de/lemma_encoder.onnx", "de/lemma_decoder.onnx", "de/lemma_dict.json", "de/vocab.json",
     "fr/pos.onnx", "fr/pretrain_vocab.json", "fr/lemma_encoder.onnx", "fr/lemma_decoder.onnx", "fr/lemma_dict.json", "fr/vocab.json",
@@ -192,11 +217,19 @@ const STANZA_EXTRA_FILES: &[&str] = &[
     "zh-hans/tokenizer.onnx", "zh-hans/tokenize_lexicon.json", "zh-hans/pos.onnx", "zh-hans/pretrain_vocab.json", "zh-hans/lemma_encoder.onnx", "zh-hans/lemma_decoder.onnx", "zh-hans/lemma_dict.json", "zh-hans/vocab.json",
 ];
 
-pub fn entry(name: &str) -> Option<&'static ModelEntry> {
-    CATALOG.iter().find(|e| e.name == name)
+pub fn canonical_name(name: &str) -> &str {
+    if name == "gocr" {
+        GRAVITY_OCR_MODEL
+    } else {
+        name
+    }
 }
 
-/// 앱 데이터 폴더. OS 가 위치를 알려 주지 않으면 실행 폴더 아래에 둡니다.
+pub fn entry(name: &str) -> Option<&'static ModelEntry> {
+    let canon = canonical_name(name);
+    CATALOG.iter().find(|e| e.name == canon)
+}
+
 pub fn app_dir() -> PathBuf {
     match dirs::data_local_dir() {
         Some(dir) => dir.join(APP_DIR),
@@ -204,7 +237,6 @@ pub fn app_dir() -> PathBuf {
     }
 }
 
-/// 모델 폴더
 pub fn models_dir() -> PathBuf {
     match std::env::var_os(MODELS_DIR_ENV) {
         Some(dir) if !dir.is_empty() => PathBuf::from(dir),
@@ -212,12 +244,10 @@ pub fn models_dir() -> PathBuf {
     }
 }
 
-/// 모델 하나의 폴더 (`zoro`, `gocr`, `siglip2`)
 pub fn model_dir(name: &str) -> PathBuf {
-    models_dir().join(name)
+    models_dir().join(canonical_name(name))
 }
 
-/// 가져올 곳: `BLUEPRINT_IMPORT_FROM` 또는 zoro-gravity 의 모델 폴더
 pub fn import_source() -> Option<PathBuf> {
     match std::env::var_os(IMPORT_FROM_ENV) {
         Some(dir) if !dir.is_empty() => Some(PathBuf::from(dir)),
@@ -225,7 +255,6 @@ pub fn import_source() -> Option<PathBuf> {
     }
 }
 
-/// 이 모델을 가져올 폴더 (모델 폴더 자체). 모르면 None
 pub fn source_dir(entry: &ModelEntry) -> Option<PathBuf> {
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     match entry.source {
@@ -235,25 +264,63 @@ pub fn source_dir(entry: &ModelEntry) -> Option<PathBuf> {
     }
 }
 
-/// 화면에 보여 줄 모델 상태
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModelStatus {
     pub entry: &'static ModelEntry,
-    /// 필요한 파일이 모두 있는가
     pub installed: bool,
-    /// 폴더가 차지하는 바이트 수 (받다가 멈춘 파일 포함, 하드 링크도 크기대로 셉니다)
     pub bytes_on_disk: u64,
-    /// 가져올 곳에 이 모델이 다 있는가 (설치되어 있으면 false)
     pub importable: bool,
 }
 
-/// `.tmp` 를 끝까지 받은 뒤에 이름을 바꾸므로, 파일이 있으면 완전한 파일입니다.
-fn installed(dir: &Path, entry: &ModelEntry) -> bool {
-    let has = |name: &str| fs::metadata(dir.join(name)).is_ok_and(|m| m.len() > 0);
-    if entry.files.is_empty() {
-        return has("active.json");
+fn has_file(dir: &Path, name: &str) -> bool {
+    fs::metadata(dir.join(name)).is_ok_and(|m| m.len() > 0)
+}
+
+pub fn originals_present(dir: &Path, entry: &ModelEntry) -> bool {
+    entry.files.iter().all(|f| has_file(dir, f.name))
+}
+
+/// 런타임 준비 완료 여부 (`zoro`, `GravityOCR-KO` 는 `active.json` + GGUF + mmproj + tokenizer, 나머지는 파일 목록)
+pub fn runtime_ready(dir: &Path, entry: &ModelEntry) -> bool {
+    if matches!(entry.name, ZORO_MODEL | GRAVITY_OCR_MODEL) {
+        let Ok(raw) = fs::read_to_string(dir.join("active.json")) else {
+            return false;
+        };
+        let Ok(rec) = serde_json::from_str::<serde_json::Value>(&raw) else {
+            return false;
+        };
+        let Some(file) = rec["file"].as_str() else {
+            return false;
+        };
+        if !has_file(dir, file) || !has_file(dir, "tokenizer.json") {
+            return false;
+        }
+        if let Some(mm) = rec["mmproj"].as_str() {
+            if !has_file(dir, mm) {
+                return false;
+            }
+        }
+        if entry.name == ZORO_MODEL && !has_file(dir, "jev_head.safetensors") {
+            return false;
+        }
+        return true;
     }
-    entry.files.iter().all(|f| has(f.name))
+    if entry.files.is_empty() {
+        return has_file(dir, "active.json");
+    }
+    entry.files.iter().all(|f| has_file(dir, f.name))
+}
+
+fn installed(dir: &Path, entry: &ModelEntry) -> bool {
+    runtime_ready(dir, entry)
+}
+
+fn source_has_model(from: &Path, entry: &ModelEntry) -> bool {
+    if matches!(entry.name, ZORO_MODEL | GRAVITY_OCR_MODEL) {
+        runtime_ready(from, entry) || originals_present(from, entry)
+    } else {
+        installed(from, entry)
+    }
 }
 
 fn dir_bytes(dir: &Path) -> u64 {
@@ -271,15 +338,12 @@ pub fn status() -> Vec<ModelStatus> {
         .map(|entry| {
             let dir = model_dir(entry.name);
             let here = installed(&dir, entry);
-            let importable = !here && source_dir(entry).is_some_and(|s| s != dir && installed(&s, entry));
+            let importable = !here && source_dir(entry).is_some_and(|s| s != dir && source_has_model(&s, entry));
             ModelStatus { entry, installed: here, bytes_on_disk: dir_bytes(&dir), importable }
         })
         .collect()
 }
 
-/// 이 모델 폴더에 만들어 둔 피라미드 양자화 배분 이름 (`active.json` 의 `pyramid.plan`, 파일이 있을 때만).
-/// 피라미드 파일은 내려받지 않고, 앱이 처음 쓸 때 원본 BF16 (또는 원본 그대로인 BF16 mmproj)에서 한 번 양자화해 만듭니다
-/// (`blueprint-core` 의 `ai::pyramid::ensure`, `examples/pyramid.rs`). 레시피 번호가 없는 옛 파일(q8 에서 다시 양자화)은 세지 않습니다.
 pub fn pyramid_plan(name: &str) -> Option<String> {
     let dir = model_dir(name);
     let record: serde_json::Value = serde_json::from_str(&fs::read_to_string(dir.join("active.json")).ok()?).ok()?;
@@ -290,32 +354,23 @@ pub fn pyramid_plan(name: &str) -> Option<String> {
     (dir.join(file).exists() && vision_ok).then(|| p["plan"].as_str().unwrap_or("?").to_string())
 }
 
-/// 모델 폴더에 원본 BF16 (`bf16/`, Hugging Face 의 safetensors 그대로)이 있는가. 피라미드 양자화의 재료입니다
-/// (gocr: trillionlabs/GravityOCR-KO, zoro: trillionlabs/Zoro-1). 비전만 바꾸는 배분은 없어도 만들 수 있습니다.
 pub fn has_original(name: &str) -> bool {
     let dir = model_dir(name).join("bf16");
     dir.join("model.safetensors").exists() || dir.join("model.safetensors.index.json").exists()
 }
 
-/// 가져오기 결과
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ImportReport {
-    /// 하드 링크로 건 파일
     pub linked: Vec<String>,
-    /// 복사한 파일
     pub copied: Vec<String>,
-    /// 이미 같은 크기로 있어서 건드리지 않은 파일
     pub kept: Vec<String>,
-    /// 가져온 바이트 수 (링크 포함)
     pub bytes: u64,
 }
 
-/// 큰 가중치만 하드 링크로 겁니다. 나머지는 복사해서 한쪽이 고쳐도 다른 쪽이 바뀌지 않게 합니다.
 fn link_worthy(name: &str) -> bool {
-    name.ends_with(".gguf") || name.ends_with(".safetensors") || name.ends_with(".onnx")
+    name.ends_with(".gguf") || name.ends_with(".safetensors") || name.ends_with(".onnx") || name.ends_with(".pt")
 }
 
-/// 파일 하나를 가져옵니다. 받는 쪽에 같은 크기의 파일이 있으면 그대로 둡니다.
 fn bring(from: &Path, to: &Path, name: &str, report: &mut ImportReport) -> Result<()> {
     let src = from.join(name);
     let dst = to.join(name);
@@ -333,8 +388,10 @@ fn bring(from: &Path, to: &Path, name: &str, report: &mut ImportReport) -> Resul
     if link_worthy(name) && fs::hard_link(&src, &dst).is_ok() {
         report.linked.push(name.to_string());
     } else {
-        // 끝까지 쓴 뒤에 이름을 바꿔서, 복사하다 멈춘 파일이 모델로 열리지 않게 합니다.
         let tmp = to.join(format!("{name}.tmp"));
+        if let Some(parent) = tmp.parent() {
+            fs::create_dir_all(parent)?;
+        }
         fs::copy(&src, &tmp).with_context(|| format!("복사할 수 없습니다: {} → {}", src.display(), tmp.display()))?;
         fs::rename(&tmp, &dst)?;
         report.copied.push(name.to_string());
@@ -343,13 +400,11 @@ fn bring(from: &Path, to: &Path, name: &str, report: &mut ImportReport) -> Resul
     Ok(())
 }
 
-/// `source` 폴더(예: zoro-gravity 의 모델 폴더)에서 모델 하나를 가져옵니다. `active.json` 을 맨 마지막에 둡니다.
 pub fn import_from(source: &Path, name: &str) -> Result<ImportReport> {
     let Some(entry) = entry(name) else { bail!("모르는 모델입니다: {name}") };
-    import_dir(&source.join(entry.name), name)
+    import_dir(&source.join(entry.name), entry.name)
 }
 
-/// 모델 하나를 그 모델의 가져올 곳([`source_dir`])에서 가져옵니다.
 pub fn import_auto(name: &str) -> Result<ImportReport> {
     let Some(entry) = entry(name) else { bail!("모르는 모델입니다: {name}") };
     let env = match entry.source {
@@ -357,11 +412,10 @@ pub fn import_auto(name: &str) -> Result<ImportReport> {
         Source::LogisCenter(_) => EMBED_FROM_ENV,
         Source::ZoroGravity => IMPORT_FROM_ENV,
     };
-    let Some(from) = source_dir(entry) else { bail!("{name} 을 가져올 곳을 모릅니다 ({env})") };
-    import_dir(&from, name)
+    let Some(from) = source_dir(entry) else { bail!("{} 을 가져올 곳을 모릅니다 ({env})", entry.name) };
+    import_dir(&from, entry.name)
 }
 
-/// `from` (그 모델의 폴더)에서 모델 하나를 가져옵니다.
 pub fn import_dir(from: &Path, name: &str) -> Result<ImportReport> {
     let Some(entry) = entry(name) else { bail!("모르는 모델입니다: {name}") };
     let from = from.to_path_buf();
@@ -369,11 +423,49 @@ pub fn import_dir(from: &Path, name: &str) -> Result<ImportReport> {
     if from == to {
         bail!("가져올 곳과 모델 폴더가 같습니다: {}", to.display());
     }
-    if !installed(&from, entry) {
+    if !source_has_model(&from, entry) {
         bail!("가져올 곳에 {} 모델이 다 있지 않습니다: {}", entry.name, from.display());
     }
     fs::create_dir_all(&to).with_context(|| format!("모델 폴더를 만들 수 없습니다: {}", to.display()))?;
     let mut report = ImportReport::default();
+
+    if matches!(entry.name, ZORO_MODEL | GRAVITY_OCR_MODEL) {
+        // 1. 런타임 파일 (active.json 이 가리키는 GGUF · mmproj + tokenizer · jev_head) — active.json 은 맨 마지막
+        if runtime_ready(&from, entry) {
+            if let Ok(raw) = fs::read_to_string(from.join("active.json")) {
+                if let Ok(rec) = serde_json::from_str::<serde_json::Value>(&raw) {
+                    if let Some(f) = rec["file"].as_str() {
+                        bring(&from, &to, f, &mut report)?;
+                    }
+                    if let Some(mm) = rec["mmproj"].as_str() {
+                        if from.join(mm).exists() {
+                            bring(&from, &to, mm, &mut report)?;
+                        }
+                    }
+                }
+            }
+            if from.join("tokenizer.json").exists() {
+                bring(&from, &to, "tokenizer.json", &mut report)?;
+            }
+            if entry.name == ZORO_MODEL && from.join("jev_head.safetensors").exists() {
+                bring(&from, &to, "jev_head.safetensors", &mut report)?;
+            }
+        }
+        // 2. 원본 bf16/ 및 증류·부속 extras (있는 것만 가져옴, 큰 safetensors 는 하드 링크)
+        for f in entry.files {
+            if from.join(f.name).exists() {
+                bring(&from, &to, f.name, &mut report)?;
+            }
+        }
+        for extra in entry.extras.iter().filter(|x| from.join(x).exists()) {
+            bring(&from, &to, extra, &mut report)?;
+        }
+        if from.join("active.json").exists() {
+            bring(&from, &to, "active.json", &mut report)?;
+        }
+        return Ok(report);
+    }
+
     let (record, rest): (Vec<&ModelFile>, Vec<&ModelFile>) = entry.files.iter().partition(|f| f.name == "active.json");
     for f in rest {
         bring(&from, &to, f.name, &mut report)?;
@@ -387,7 +479,6 @@ pub fn import_dir(from: &Path, name: &str) -> Result<ImportReport> {
     Ok(report)
 }
 
-/// 여기 없고 가져올 곳에 있는 모델을 모두 가져옵니다. 가져온 모델 이름과 결과를 돌려줍니다.
 pub fn import_missing() -> Result<Vec<(&'static str, ImportReport)>> {
     let mut out = Vec::new();
     for s in status().into_iter().filter(|s| s.importable) {
@@ -396,7 +487,6 @@ pub fn import_missing() -> Result<Vec<(&'static str, ImportReport)>> {
     Ok(out)
 }
 
-/// 모델 하나의 폴더를 지웁니다. 목록에 없는 이름은 지우지 않습니다. 하드 링크는 링크만 지워지고 zoro-gravity 쪽 파일은 남습니다.
 pub fn delete_model(name: &str) -> Result<()> {
     let Some(entry) = entry(name) else { bail!("모르는 모델입니다: {name}") };
     let dir = model_dir(entry.name);
@@ -406,7 +496,6 @@ pub fn delete_model(name: &str) -> Result<()> {
     Ok(())
 }
 
-/// 목록에 있는 모델을 모두 지웁니다.
 pub fn delete_all() -> Result<()> {
     CATALOG.iter().try_for_each(|e| delete_model(e.name))
 }
@@ -418,7 +507,6 @@ pub(crate) mod testing {
 
     static ENV: Mutex<()> = Mutex::new(());
 
-    /// 임시 모델 폴더. 환경 변수를 바꾸므로 시험을 한 번에 하나씩 돌립니다.
     pub struct TempModels {
         pub dir: PathBuf,
         pub source: PathBuf,
@@ -436,7 +524,6 @@ pub(crate) mod testing {
             std::fs::create_dir_all(&source).unwrap();
             std::env::set_var(super::MODELS_DIR_ENV, &dir);
             std::env::set_var(super::IMPORT_FROM_ENV, &source);
-            // 이 PC 의 logis-center 모델 폴더 · 변환본을 보지 않게 (시험이 실제 폴더에 따라 달라지지 않게)
             std::env::set_var(super::EMBED_FROM_ENV, root.join("logis-embed"));
             std::env::remove_var(super::STANZA_FROM_ENV);
             Self { dir, source, _guard: guard }
@@ -465,11 +552,21 @@ mod tests {
     use super::testing::TempModels;
     use super::*;
 
-    fn fill(dir: &Path, names: &[&str]) {
+    fn fill_runtime(dir: &Path, name: &str) {
         fs::create_dir_all(dir).unwrap();
-        for n in names {
-            fs::write(dir.join(n), format!("data of {n}")).unwrap();
+        let file = format!("{name}-q8.gguf");
+        let mm = format!("mmproj-{name}-bf16.gguf");
+        fs::write(dir.join(&file), format!("gguf {name}")).unwrap();
+        fs::write(dir.join(&mm), format!("mm {name}")).unwrap();
+        fs::write(dir.join("tokenizer.json"), "{}").unwrap();
+        if name == ZORO_MODEL {
+            fs::write(dir.join("jev_head.safetensors"), "head").unwrap();
         }
+        fs::write(
+            dir.join("active.json"),
+            serde_json::json!({ "model": name, "active": "q8", "file": file, "mmproj": mm }).to_string(),
+        )
+        .unwrap();
     }
 
     fn names(e: &ModelEntry) -> Vec<&'static str> {
@@ -494,21 +591,22 @@ mod tests {
         let t = TempModels::new("env");
         assert_eq!(models_dir(), t.path());
         assert_eq!(model_dir("zoro"), t.path().join("zoro"));
+        assert_eq!(model_dir("GravityOCR-KO"), t.path().join("GravityOCR-KO"));
         assert_eq!(import_source().as_deref(), Some(t.source.as_path()));
     }
 
     #[test]
-    fn the_catalog_uses_the_same_repositories_as_zoro_gravity_and_ends_with_the_active_record() {
-        assert_eq!(entry("zoro").unwrap().repo, Some("Qntology/zoro-1-gguf"));
-        assert_eq!(entry("gocr").unwrap().repo, Some("Qntology/GravityOCR-KO-gguf"));
-        assert_eq!(entry("siglip2").unwrap().repo, Some("Qntology/siglip2-so400m-patch16-naflex-gguf"));
+    fn the_catalog_uses_upstream_originals_and_has_no_siglip2() {
+        assert_eq!(entry("zoro").unwrap().repo, Some("trillionlabs/Zoro-1"));
+        assert_eq!(entry("GravityOCR-KO").unwrap().repo, Some("trillionlabs/GravityOCR-KO"));
+        assert_eq!(entry("gocr").unwrap().name, GRAVITY_OCR_MODEL);
+        assert!(entry("siglip2").is_none());
         assert!(entry("없음").is_none());
-        for e in CATALOG.iter().filter(|e| e.repo.is_some_and(|r| r.starts_with("Qntology/"))) {
-            assert_eq!(e.files.last().unwrap().name, "active.json", "{}", e.name);
+        for e in CATALOG.iter().filter(|e| e.repo.is_some_and(|r| r.starts_with("trillionlabs/"))) {
+            assert!(e.files.iter().all(|f| f.name.starts_with("bf16/")), "{}", e.name);
             assert!(e.total_bytes() > 1_000_000_000);
             assert!(e.required);
         }
-        // 검색용 모델은 선택이고, 가져올 곳이 따로 있습니다
         assert!(!entry("embed").unwrap().required && !entry("stanza").unwrap().required);
         assert_eq!(entry("embed").unwrap().repo, Some("ibm-granite/granite-embedding-97m-multilingual-r2"));
         assert!(entry("stanza").unwrap().repo.is_none());
@@ -530,66 +628,70 @@ mod tests {
         assert!(r.linked.contains(&"ko/pos.onnx".to_string()), "ONNX 는 하드 링크 {r:?}");
         assert!(r.copied.contains(&"ko/vocab.json".to_string()));
         assert!(t.path().join("stanza/en/lemma_dict.json").exists());
-        assert!(status().iter().find(|s| s.entry.name == "stanza").unwrap().bytes_on_disk > 0, "하위 폴더 크기도 셉니다");
+        assert!(status().iter().find(|s| s.entry.name == "stanza").unwrap().bytes_on_disk > 0);
         std::env::remove_var(STANZA_FROM_ENV);
-        assert!(import_auto("stanza").is_err(), "가져올 곳을 모르면 거부");
+        assert!(import_auto("stanza").is_err());
     }
 
     #[test]
-    fn a_model_counts_as_installed_only_with_every_file() {
+    fn a_model_counts_as_installed_only_when_runtime_ready() {
         let t = TempModels::new("status");
         let zoro = t.path().join("zoro");
-        fill(&zoro, &["zoro-q8.gguf", "tokenizer.json"]);
+        fs::create_dir_all(&zoro).unwrap();
+        fs::write(zoro.join("zoro-q8.gguf"), "partial").unwrap();
         assert!(!status()[0].installed);
         assert!(status()[0].bytes_on_disk > 0);
-        fill(&zoro, &names(entry("zoro").unwrap()));
+        fill_runtime(&zoro, "zoro");
         assert!(status()[0].installed);
-        assert!(!status()[0].importable, "이미 있는 모델은 가져올 대상이 아닙니다");
+        assert!(!status()[0].importable);
     }
 
     #[test]
     fn a_model_complete_in_zoro_gravity_is_importable_and_arrives_whole() {
         let t = TempModels::new("import");
-        let siglip2 = entry("siglip2").unwrap();
-        fill(&t.source.join("siglip2"), &names(siglip2));
-        fill(&t.source.join("siglip2"), &["crop_probe.bin", "model.safetensors"]);
-        fill(&t.source.join("gocr"), &["gocr-q8.gguf"]);
+        fill_runtime(&t.source.join(GRAVITY_OCR_MODEL), GRAVITY_OCR_MODEL);
+        let gocr_src = t.source.join(GRAVITY_OCR_MODEL);
+        fs::write(gocr_src.join("siglit_head.safetensors"), "head").unwrap();
+        fs::write(gocr_src.join("crop_probe.bin"), "probe").unwrap();
+        fs::create_dir_all(t.source.join("zoro")).unwrap();
+        fs::write(t.source.join("zoro/zoro-q8.gguf"), "partial").unwrap();
+
         let st = status();
-        assert!(st[2].importable);
-        assert!(!st[1].importable, "다 받지 못한 모델은 가져오지 않습니다");
+        assert!(st.iter().find(|s| s.entry.name == GRAVITY_OCR_MODEL).unwrap().importable);
+        assert!(!st.iter().find(|s| s.entry.name == "zoro").unwrap().importable);
 
-        let report = import_from(&t.source, "siglip2").unwrap();
-        let here = t.path().join("siglip2");
-        assert!(installed(&here, siglip2));
-        assert!(here.join("crop_probe.bin").exists(), "크롭 앵커도 함께 옵니다");
-        assert!(!here.join("model.safetensors").exists(), "변환 전 원본은 가져오지 않습니다");
-        assert_eq!(report.linked.len() + report.copied.len(), 5);
-        assert!(report.copied.contains(&"active.json".to_string()), "작은 파일은 복사합니다");
+        let report = import_from(&t.source, GRAVITY_OCR_MODEL).unwrap();
+        let here = t.path().join(GRAVITY_OCR_MODEL);
+        assert!(installed(&here, entry(GRAVITY_OCR_MODEL).unwrap()));
+        assert!(here.join("siglit_head.safetensors").exists());
+        assert!(here.join("crop_probe.bin").exists());
+        assert!(report.copied.contains(&"active.json".to_string()));
         assert!(!report.linked.contains(&"crop_probe.bin".to_string()));
-        assert_eq!(fs::read_to_string(here.join("siglip2-q8.gguf")).unwrap(), "data of siglip2-q8.gguf");
+        assert_eq!(fs::read_to_string(here.join("GravityOCR-KO-q8.gguf")).unwrap(), format!("gguf {GRAVITY_OCR_MODEL}"));
 
-        // 다시 가져오면 같은 크기의 파일은 건드리지 않습니다.
-        let again = import_from(&t.source, "siglip2").unwrap();
-        assert_eq!(again.kept.len(), 5);
-        assert_eq!(again.bytes, 0);
+        let again = import_from(&t.source, GRAVITY_OCR_MODEL).unwrap();
+        assert!(again.bytes == 0);
     }
 
     #[test]
     fn a_small_file_changed_here_does_not_change_the_source() {
         let t = TempModels::new("isolated");
-        fill(&t.source.join("siglip2"), &names(entry("siglip2").unwrap()));
-        fill(&t.source.join("siglip2"), &["crop_probe.bin"]);
-        import_from(&t.source, "siglip2").unwrap();
-        fs::write(t.path().join("siglip2/crop_probe.bin"), b"retrained for drawings").unwrap();
-        assert_eq!(fs::read_to_string(t.source.join("siglip2/crop_probe.bin")).unwrap(), "data of crop_probe.bin");
+        fill_runtime(&t.source.join(GRAVITY_OCR_MODEL), GRAVITY_OCR_MODEL);
+        fs::write(t.source.join(GRAVITY_OCR_MODEL).join("crop_probe.bin"), "data of crop_probe.bin").unwrap();
+        import_from(&t.source, GRAVITY_OCR_MODEL).unwrap();
+        fs::write(t.path().join(GRAVITY_OCR_MODEL).join("crop_probe.bin"), b"retrained for drawings").unwrap();
+        assert_eq!(
+            fs::read_to_string(t.source.join(GRAVITY_OCR_MODEL).join("crop_probe.bin")).unwrap(),
+            "data of crop_probe.bin"
+        );
     }
 
     #[test]
     fn import_missing_brings_only_what_is_missing() {
         let t = TempModels::new("missing");
-        fill(&t.source.join("zoro"), &names(entry("zoro").unwrap()));
-        fill(&t.source.join("gocr"), &names(entry("gocr").unwrap()));
-        fill(&t.path().join("gocr"), &names(entry("gocr").unwrap()));
+        fill_runtime(&t.source.join("zoro"), "zoro");
+        fill_runtime(&t.source.join(GRAVITY_OCR_MODEL), GRAVITY_OCR_MODEL);
+        fill_runtime(&t.path().join(GRAVITY_OCR_MODEL), GRAVITY_OCR_MODEL);
         let done = import_missing().unwrap();
         assert_eq!(done.iter().map(|(n, _)| *n).collect::<Vec<_>>(), vec!["zoro"]);
         assert!(status()[0].installed);
@@ -600,30 +702,33 @@ mod tests {
         let t = TempModels::new("refuse");
         assert!(import_from(&t.source, "..").is_err());
         assert!(import_from(&t.source, "zoro").is_err());
-        assert!(!t.path().join("zoro").exists(), "실패하면 폴더를 만들지 않습니다");
+        assert!(!t.path().join("zoro").exists());
     }
 
     #[test]
     fn deleting_removes_only_known_model_folders() {
         let t = TempModels::new("delete");
-        fill(&t.path().join("zoro"), &["a.gguf"]);
-        fill(&t.path().join("gocr"), &["b.gguf"]);
-        fill(&t.path().join("my-notes"), &["keep.txt"]);
+        fs::create_dir_all(t.path().join("zoro")).unwrap();
+        fs::write(t.path().join("zoro/a.gguf"), "a").unwrap();
+        fs::create_dir_all(t.path().join(GRAVITY_OCR_MODEL)).unwrap();
+        fs::write(t.path().join(format!("{GRAVITY_OCR_MODEL}/b.gguf")), "b").unwrap();
+        fs::create_dir_all(t.path().join("my-notes")).unwrap();
+        fs::write(t.path().join("my-notes/keep.txt"), "k").unwrap();
         assert!(delete_model("..").is_err());
         assert!(delete_model("my-notes").is_err());
         delete_model("zoro").unwrap();
         assert!(!t.path().join("zoro").exists());
-        assert!(t.path().join("gocr").exists());
+        assert!(t.path().join(GRAVITY_OCR_MODEL).exists());
         delete_model("zoro").unwrap();
         delete_all().unwrap();
-        assert!(!t.path().join("gocr").exists());
+        assert!(!t.path().join(GRAVITY_OCR_MODEL).exists());
         assert!(t.path().join("my-notes/keep.txt").exists());
     }
 
     #[test]
     fn deleting_an_imported_model_keeps_the_zoro_gravity_files() {
         let t = TempModels::new("keep-source");
-        fill(&t.source.join("zoro"), &names(entry("zoro").unwrap()));
+        fill_runtime(&t.source.join("zoro"), "zoro");
         import_from(&t.source, "zoro").unwrap();
         delete_model("zoro").unwrap();
         assert!(installed(&t.source.join("zoro"), entry("zoro").unwrap()));

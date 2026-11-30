@@ -8,10 +8,10 @@
 //! `--no-align` 도각 평행 이동 맞춤(1-3). `--shift 9x6` 은 (cmd 는 쉼표를 인자 구분으로 읽음) 스캔(과 정답 그림)을 오른쪽 9 px · 아래 6 px 밀어 급지가 밀린 스캔을 흉내 냅니다
 //! (빈 곳은 흰색, 정답은 늘 도각을 맞춰 셉니다). `--only P3_redline` 은 그 스캔만 읽습니다.
 //!
-//! 1. 마스터 색인: 마스터 도면 5장의 SigLIP2 특징 격자(int8)와 잉크를 만듭니다. 패치 특징은 `out/delta/master_patches.bin` 에 씁니다.
+//! 1. 마스터 색인: 마스터 도면 5장의 GravityOCR-KO GLM-SigLiT 특징 격자(int8)와 잉크를 만듭니다. 패치 특징은 `out/delta/master_patches.bin` 에 씁니다.
 //! 2. 현장 스캔 (`out/field`): P3 · P3F Red-line 과 P1 점검표를 전부 읽기 / 델타로 읽기. 시간 · 읽은 조각 · 뽑은 값을 비교합니다.
 //!    스캔 잡음이 없는 Red-line(`*_clean.png`)과 마스터의 잉크 차이를 바뀐 곳의 정답으로 삼아, 스캔에서 찾은 바뀐 칸과 견주고
-//!    마스터와의 SigLIP2 패치 코사인 분포(바뀐 곳 · 그대로인 곳)를 함께 적습니다.
+//!    마스터와의 GravityOCR-KO 패치 코사인 분포(바뀐 곳 · 그대로인 곳)를 함께 적습니다.
 //! 3. A0 (`out/a0`): 다시 스캔한 A0(바뀐 곳 없음)와 PID-103-LAB 칸에 Red-line 을 그린 A0 를 원장 격자로 잘라 타일마다 잉크를 견주고,
 //!    바뀐 타일만 델타로 읽습니다 (같은 타일을 전부 읽은 시간과 비교, `--no-full` 이면 전부 읽기를 건너뜀).
 //!
@@ -219,7 +219,7 @@ fn main() -> Result<()> {
                 let delta_boxes: Vec<_> = delta.crops.iter().map(|c| c.bbox).collect();
                 let needed: Vec<_> = truth.changed_boxes(params.ink_threshold).into_iter().filter(|b| inside(*b, &full_boxes)).collect();
                 let missed = needed.iter().filter(|b| !inside(**b, &delta_boxes)).count();
-                // SigLIP2 패치 코사인: 바뀐 곳 · 그대로인 곳
+                // GravityOCR-KO 패치 코사인: 바뀐 곳 · 그대로인 곳
                 let (rows, cols) = (m.patches.rows, m.patches.cols);
                 let mut patch_truth = vec![false; rows * cols];
                 for b in truth.changed_boxes(params.ink_threshold) {
@@ -230,7 +230,7 @@ fn main() -> Result<()> {
                 let cos_changed: Vec<f32> = d.cosines.iter().zip(&patch_truth).filter(|(_, t)| **t).map(|(c, _)| *c).collect();
                 let cos_same: Vec<f32> = d.cosines.iter().zip(&patch_truth).filter(|(_, t)| !**t).map(|(c, _)| *c).collect();
                 println!("  바뀐 칸 정답 {n_truth} · 찾음 {n_found} · 겹침 {hit} · 전부 읽은 조각이 덮는 정답 칸 {} 중 델타가 놓침 {missed}", needed.len());
-                println!("  SigLIP2 패치 코사인 (바뀐 곳) {} · (그대로인 곳) {}", quantiles(cos_changed.clone()), quantiles(cos_same.clone()));
+                println!("  GravityOCR-KO 패치 코사인 (바뀐 곳) {} · (그대로인 곳) {}", quantiles(cos_changed.clone()), quantiles(cos_same.clone()));
                 analysis = json!({ "truth_blocks": n_truth, "found_blocks": n_found, "overlap": hit, "needed_blocks": needed.len(), "missed_blocks": missed, "cos_changed": quantiles(cos_changed), "cos_same": quantiles(cos_same) });
             }
             scans.push(json!({

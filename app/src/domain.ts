@@ -2,7 +2,7 @@
 // 화면 용어는 원장 시드의 `plant.terms` 를 그대로 씁니다 (백엔드 `domain.rs` 의 Terms 와 같은 모양).
 import { createContext, useContext } from "react";
 
-export type DomainMode = "power_plant" | "aidc";
+export type DomainMode = "building_mep" | "electrical" | "fire_safety" | "power_plant" | "aidc";
 
 export interface Terms {
   code: string;
@@ -65,15 +65,27 @@ export const PLANT_TERMS_EN: Terms = {
 export interface DomainInfo {
   mode: DomainMode;
   label: string;
-  modes: { mode: DomainMode; label: string }[];
+  modes: { mode: DomainMode; label: string; rank?: number; share_pct?: number }[];
   terms: Terms;
   site: string;
 }
 
-export const DOMAIN_ICON: Record<DomainMode, string> = { power_plant: "🏭", aidc: "🖥️" };
+export const DOMAIN_ICON: Record<DomainMode, string> = {
+  building_mep: "🏗️",
+  electrical: "⚡",
+  fire_safety: "🧯",
+  power_plant: "🏭",
+  aidc: "🖥️",
+};
 
 /** 도메인마다 처음 넣어 두는 교대감독 사번 */
-export const DEFAULT_SUPERVISOR: Record<DomainMode, string> = { power_plant: "OP-201", aidc: "NOC-201" };
+export const DEFAULT_SUPERVISOR: Record<DomainMode, string> = {
+  building_mep: "BM-201",
+  electrical: "EL-201",
+  fire_safety: "FP-201",
+  power_plant: "OP-201",
+  aidc: "NOC-201",
+};
 
 /** 콘솔 안 어디서나 도메인 용어를 씁니다 (OfficerView 가 원장의 용어로 채웁니다). */
 export const TermsContext = createContext<Terms>(PLANT_TERMS);

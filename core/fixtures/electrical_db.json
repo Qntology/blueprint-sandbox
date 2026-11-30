@@ -1,0 +1,1288 @@
+{
+  "version": 1,
+  "as_of": "2026-11-04",
+  "note": "합성 전기 배선 · 수변전 원장 시드 (산업 도면 순위 2위). 실제 계통이 아닙니다.",
+  "plant": {
+    "name": "제1산업 변전·배선 계통 (합성)",
+    "kind": "2위 · 전기 배선 · 수변전 (IEC 단선결선도)",
+    "units": [
+      {
+        "code": "EL1",
+        "label": "제1수변전",
+        "capacity_mw": 60
+      }
+    ],
+    "domain": "electrical",
+    "code_scheme": "iec",
+    "terms": {
+      "code": "IEC 전기코드",
+      "procedure": "EOP",
+      "procedure_long": "전력계통 비상조작절차서(EOP)",
+      "change": "MOP",
+      "telemetry": "SCADA·ECMS",
+      "control_room": "전력제어실",
+      "drawing": "SLD·배선도",
+      "site": "수변전 계통",
+      "field_worker": "전기 안전관리자",
+      "trip": "차단(트립)",
+      "supervisor": "전력감독",
+      "archive_prefix": "ELC",
+      "permit": "PTW · 활선LOTO",
+      "bypass": "냉각유 우회밸브",
+      "console_title": "전기 배선 · 수변전 자율 관제 콘솔",
+      "kiosk_title": "전기 배선 · 차단기 현장 점검 단말"
+    }
+  },
+  "sectors": [
+    {
+      "key": "hv_substation",
+      "code": "Sector01HV",
+      "building": "특고압 수변전동",
+      "label": "22.9kV 수변전실",
+      "kks": "EL1Z01",
+      "drawing": "SLD-201-HV",
+      "blurb": "22.9kV 수전 VCB · 주변압기 TR · MOF 계기"
+    },
+    {
+      "key": "main_switchgear",
+      "code": "Sector02SWG",
+      "building": "주배전반실",
+      "label": "저압 주배전반",
+      "kks": "EL1Z02",
+      "drawing": "SLD-202-SWG",
+      "blurb": "주모선 ACB · 역률 콘덴서 · 계통 연계반"
+    },
+    {
+      "key": "mcc_motor",
+      "code": "Sector03MCC",
+      "building": "동력반실",
+      "label": "동력 MCC · 모터 부하",
+      "kks": "EL1Z03",
+      "drawing": "WIR-203-MCC",
+      "blurb": "전동기 제어반(MCC) · 인버터 VFD · 유압밸브/부하"
+    },
+    {
+      "key": "lighting_panel",
+      "code": "Sector04PNL",
+      "building": "분전반 구역",
+      "label": "전등 · 전열 분전반",
+      "kks": "EL1Z04",
+      "drawing": "WIR-204-PNL",
+      "blurb": "층별 분전반 · 누전차단기 ELB · 변압기 냉각팬"
+    },
+    {
+      "key": "emergency_ground",
+      "code": "Sector05EMG",
+      "building": "비상발전동",
+      "label": "비상발전 · UPS · 접지",
+      "kks": "EL1Z05",
+      "drawing": "SLD-205-EMG",
+      "blurb": "비상 디젤발전기 · ATS · UPS · 접지 감시반"
+    }
+  ],
+  "floors": [
+    {
+      "code": "B1F",
+      "label": "지하 1층",
+      "elevation_m": -5.0
+    },
+    {
+      "code": "1F",
+      "label": "1층",
+      "elevation_m": 0.0
+    },
+    {
+      "code": "2F",
+      "label": "2층",
+      "elevation_m": 6.0
+    },
+    {
+      "code": "3F",
+      "label": "3층",
+      "elevation_m": 12.0
+    },
+    {
+      "code": "RF",
+      "label": "옥상",
+      "elevation_m": 18.0
+    },
+    {
+      "code": "OUT",
+      "label": "옥외",
+      "elevation_m": 0.0
+    }
+  ],
+  "drawings": [
+    {
+      "id": "SLD-201-HV",
+      "sector": "hv_substation",
+      "title": "22.9kV 특고압 수변전 단선결선도",
+      "rev": "Rev.3",
+      "issued": "2026-08-25",
+      "signer": "FE-202",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "SLD-202-SWG",
+      "sector": "main_switchgear",
+      "title": "380V 주배전반 · 모선 결선도",
+      "rev": "Rev.2",
+      "issued": "2026-09-01",
+      "signer": "FE-202",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "WIR-203-MCC",
+      "sector": "mcc_motor",
+      "title": "동력 MCC 및 VFD 배선 계통도",
+      "rev": "Rev.4",
+      "issued": "2026-09-22",
+      "signer": "FE-202",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "WIR-204-PNL",
+      "sector": "lighting_panel",
+      "title": "전등 · 전열 분전반 배선 계통도",
+      "rev": "Rev.2",
+      "issued": "2026-07-14",
+      "signer": "FE-218",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "SLD-205-EMG",
+      "sector": "emergency_ground",
+      "title": "비상 발전 · UPS · 접지 계통도",
+      "rev": "Rev.2",
+      "issued": "2026-06-30",
+      "signer": "FE-218",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "kks": "EL1HVS10CB01",
+      "name": "22.9kV 인입 VCB-01",
+      "sector": "hv_substation",
+      "floor": "1F",
+      "drawing": "SLD-201-HV",
+      "kind": "breaker",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1HVS10TR01",
+      "name": "주변압기 #1 (22.9kV/380V)",
+      "sector": "hv_substation",
+      "floor": "1F",
+      "drawing": "SLD-201-HV",
+      "kind": "transformer",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1HVS20TR01",
+      "name": "주변압기 #2 (예비)",
+      "sector": "hv_substation",
+      "floor": "1F",
+      "drawing": "SLD-201-HV",
+      "kind": "transformer",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1HVS10FN01",
+      "name": "변압기 강제유냉 팬",
+      "sector": "hv_substation",
+      "floor": "1F",
+      "drawing": "SLD-201-HV",
+      "kind": "fan",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1HVS10HX01",
+      "name": "변압기 유냉 열교환기",
+      "sector": "hv_substation",
+      "floor": "1F",
+      "drawing": "SLD-201-HV",
+      "kind": "exchanger",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "EL1HVS10PN01",
+      "name": "특고압 계기 보호반",
+      "sector": "hv_substation",
+      "floor": "1F",
+      "drawing": "SLD-201-HV",
+      "kind": "panel",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "EL1SWG10CB01",
+      "name": "저압 주모선 ACB-01",
+      "sector": "main_switchgear",
+      "floor": "1F",
+      "drawing": "SLD-202-SWG",
+      "kind": "breaker",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1SWG20CB01",
+      "name": "모선연결 ACB-TIE",
+      "sector": "main_switchgear",
+      "floor": "1F",
+      "drawing": "SLD-202-SWG",
+      "kind": "breaker",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1SWG10PN01",
+      "name": "자동 역률조정반 APFC",
+      "sector": "main_switchgear",
+      "floor": "1F",
+      "drawing": "SLD-202-SWG",
+      "kind": "panel",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1SWG10FN01",
+      "name": "배전반 냉각 송풍기",
+      "sector": "main_switchgear",
+      "floor": "1F",
+      "drawing": "SLD-202-SWG",
+      "kind": "fan",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1SWG10TK01",
+      "name": "차단기 가스 절연조",
+      "sector": "main_switchgear",
+      "floor": "1F",
+      "drawing": "SLD-202-SWG",
+      "kind": "tank",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "EL1SWG20PN01",
+      "name": "전력품질 계측반",
+      "sector": "main_switchgear",
+      "floor": "1F",
+      "drawing": "SLD-202-SWG",
+      "kind": "panel",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "EL1MCC10AP01",
+      "name": "변압기 오일 순환펌프",
+      "sector": "mcc_motor",
+      "floor": "1F",
+      "drawing": "WIR-203-MCC",
+      "kind": "pump",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1MCC20AA02",
+      "name": "냉각유 제어밸브",
+      "sector": "mcc_motor",
+      "floor": "1F",
+      "drawing": "WIR-203-MCC",
+      "kind": "valve",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1MCC20AA03",
+      "name": "냉각유 우회밸브",
+      "sector": "mcc_motor",
+      "floor": "1F",
+      "drawing": "WIR-203-MCC",
+      "kind": "valve",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1MCC10MT01",
+      "name": "주동력 인버터 모터 M1",
+      "sector": "mcc_motor",
+      "floor": "1F",
+      "drawing": "WIR-203-MCC",
+      "kind": "motor",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1MCC10CB01",
+      "name": "MCC 피더 배선용차단기",
+      "sector": "mcc_motor",
+      "floor": "1F",
+      "drawing": "WIR-203-MCC",
+      "kind": "breaker",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "EL1MCC20PN01",
+      "name": "MCC 기동 계전기반",
+      "sector": "mcc_motor",
+      "floor": "1F",
+      "drawing": "WIR-203-MCC",
+      "kind": "panel",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "EL1PNL10CB01",
+      "name": "전등 메인 차단기 MCCB",
+      "sector": "lighting_panel",
+      "floor": "2F",
+      "drawing": "WIR-204-PNL",
+      "kind": "breaker",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1PNL10PN01",
+      "name": "2층 분전반 LP-2F",
+      "sector": "lighting_panel",
+      "floor": "2F",
+      "drawing": "WIR-204-PNL",
+      "kind": "panel",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1PNL20PN01",
+      "name": "3층 동력 전열반 PP-3F",
+      "sector": "lighting_panel",
+      "floor": "3F",
+      "drawing": "WIR-204-PNL",
+      "kind": "panel",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1PNL10TR01",
+      "name": "조명 절연변압기",
+      "sector": "lighting_panel",
+      "floor": "2F",
+      "drawing": "WIR-204-PNL",
+      "kind": "transformer",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1PNL20CB01",
+      "name": "비상조명 분기 ELB",
+      "sector": "lighting_panel",
+      "floor": "2F",
+      "drawing": "WIR-204-PNL",
+      "kind": "breaker",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "EL1PNL30PN01",
+      "name": "전기실 계장 분전반",
+      "sector": "lighting_panel",
+      "floor": "1F",
+      "drawing": "WIR-204-PNL",
+      "kind": "panel",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "EL1EMG10GN01",
+      "name": "비상 디젤 발전기 G1",
+      "sector": "emergency_ground",
+      "floor": "OUT",
+      "drawing": "SLD-205-EMG",
+      "kind": "generator",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1EMG10CB01",
+      "name": "자동절체스위치 ATS",
+      "sector": "emergency_ground",
+      "floor": "B1F",
+      "drawing": "SLD-205-EMG",
+      "kind": "breaker",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1EMG10PN01",
+      "name": "대용량 UPS 제어반",
+      "sector": "emergency_ground",
+      "floor": "B1F",
+      "drawing": "SLD-205-EMG",
+      "kind": "panel",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1EMG10FN01",
+      "name": "발전기실 급기팬",
+      "sector": "emergency_ground",
+      "floor": "B1F",
+      "drawing": "SLD-205-EMG",
+      "kind": "fan",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "EL1EMG10TK01",
+      "name": "발전기 주연료 탱크",
+      "sector": "emergency_ground",
+      "floor": "B1F",
+      "drawing": "SLD-205-EMG",
+      "kind": "tank",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "EL1EMG20PN01",
+      "name": "공통 접지 감시반",
+      "sector": "emergency_ground",
+      "floor": "B1F",
+      "drawing": "SLD-205-EMG",
+      "kind": "panel",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    }
+  ],
+  "sensors": [
+    {
+      "tag": "EL1SWG10CE01",
+      "kks": "EL1SWG10CB01",
+      "label": "저압 주모선 전류",
+      "unit": "A",
+      "normal": 1450.0,
+      "alarm_high": 1700.0,
+      "trip_high": 2000.0,
+      "deadband": 8.0,
+      "max_slew": 600.0
+    },
+    {
+      "tag": "EL1HVS10CT01",
+      "kks": "EL1HVS10TR01",
+      "label": "주변압기 권선 온도",
+      "unit": "°C",
+      "normal": 64.0,
+      "alarm_high": 88.0,
+      "trip_high": 100.0,
+      "deadband": 0.3,
+      "max_slew": 4.0
+    },
+    {
+      "tag": "EL1HVS10CE01",
+      "kks": "EL1HVS10CB01",
+      "label": "22.9kV 수전 전류",
+      "unit": "A",
+      "normal": 180.0,
+      "alarm_high": 230.0,
+      "deadband": 1.5,
+      "max_slew": 80.0
+    },
+    {
+      "tag": "EL1MCC10CP01",
+      "kks": "EL1MCC10AP01",
+      "label": "오일 순환펌프 토출압",
+      "unit": "bar",
+      "normal": 3.1,
+      "alarm_high": 3.5,
+      "trip_high": 4.5,
+      "deadband": 0.03,
+      "max_slew": 1.0
+    },
+    {
+      "tag": "EL1MCC20CG02",
+      "kks": "EL1MCC20AA02",
+      "label": "냉각유 제어밸브 개도",
+      "unit": "%",
+      "normal": 78.0,
+      "alarm_low": 45.0,
+      "deadband": 0.5,
+      "max_slew": 100.0
+    },
+    {
+      "tag": "EL1MCC20CF01",
+      "kks": "EL1MCC20AA02",
+      "label": "냉각유 순환 유량",
+      "unit": "LPM",
+      "normal": 620.0,
+      "alarm_low": 460.0,
+      "deadband": 8.0,
+      "max_slew": 300.0
+    },
+    {
+      "tag": "EL1MCC20CG03",
+      "kks": "EL1MCC20AA03",
+      "label": "냉각유 우회밸브 개도",
+      "unit": "%",
+      "normal": 0.0,
+      "deadband": 0.5,
+      "max_slew": 100.0
+    },
+    {
+      "tag": "EL1MCC10CY01",
+      "kks": "EL1MCC10MT01",
+      "label": "인버터 모터 진동",
+      "unit": "mm/s",
+      "normal": 1.8,
+      "alarm_high": 6.5,
+      "trip_high": 10.5,
+      "deadband": 0.1,
+      "max_slew": 3.0
+    },
+    {
+      "tag": "EL1PNL10CT01",
+      "kks": "EL1PNL10PN01",
+      "label": "분전반 부스바 온도",
+      "unit": "°C",
+      "normal": 42.0,
+      "alarm_high": 65.0,
+      "deadband": 0.3,
+      "max_slew": 3.0
+    },
+    {
+      "tag": "EL1EMG10CE01",
+      "kks": "EL1EMG10FN01",
+      "label": "발전기실 급기팬 전류",
+      "unit": "A",
+      "normal": 140.0,
+      "alarm_low": 90.0,
+      "deadband": 2.0,
+      "max_slew": 80.0
+    },
+    {
+      "tag": "EL1EMG10CP01",
+      "kks": "EL1EMG10PN01",
+      "label": "발전기실 차압",
+      "unit": "Pa",
+      "normal": 120.0,
+      "alarm_low": 60.0,
+      "trip_low": 20.0,
+      "deadband": 2.0,
+      "max_slew": 60.0
+    }
+  ],
+  "edges": [
+    {
+      "from": "EL1HVS10CB01",
+      "to": "EL1HVS10TR01",
+      "medium": "power",
+      "label": "22.9kV 수전",
+      "lag": [
+        0.0,
+        0.2
+      ]
+    },
+    {
+      "from": "EL1HVS10TR01",
+      "to": "EL1SWG10CB01",
+      "medium": "power",
+      "label": "380V 주모선",
+      "lag": [
+        0.0,
+        0.2
+      ]
+    },
+    {
+      "from": "EL1EMG10GN01",
+      "to": "EL1EMG10CB01",
+      "medium": "power",
+      "label": "비상 전원",
+      "lag": [
+        0.0,
+        0.5
+      ]
+    },
+    {
+      "from": "EL1EMG10CB01",
+      "to": "EL1SWG10CB01",
+      "medium": "power",
+      "label": "ATS 절체",
+      "lag": [
+        0.0,
+        0.3
+      ]
+    },
+    {
+      "from": "EL1SWG10CB01",
+      "to": "EL1MCC10CB01",
+      "medium": "power",
+      "label": "동력 피더",
+      "lag": [
+        0.0,
+        0.2
+      ]
+    },
+    {
+      "from": "EL1SWG10CB01",
+      "to": "EL1PNL10CB01",
+      "medium": "power",
+      "label": "전등 간선",
+      "lag": [
+        0.0,
+        0.2
+      ]
+    },
+    {
+      "from": "EL1PNL10CB01",
+      "to": "EL1PNL10PN01",
+      "medium": "power",
+      "label": "분전 공급",
+      "lag": [
+        0.0,
+        0.2
+      ]
+    },
+    {
+      "from": "EL1MCC10CB01",
+      "to": "EL1MCC10MT01",
+      "medium": "power",
+      "label": "VFD 인버터",
+      "lag": [
+        0.0,
+        0.2
+      ]
+    },
+    {
+      "from": "EL1MCC10AP01",
+      "to": "EL1MCC20AA02",
+      "medium": "oil",
+      "label": "변압기 유냉 공급",
+      "lag": [
+        0.4,
+        2.0
+      ]
+    },
+    {
+      "from": "EL1MCC10AP01",
+      "to": "EL1MCC20AA03",
+      "medium": "oil",
+      "label": "우회 유냉",
+      "lag": [
+        0.4,
+        2.0
+      ]
+    },
+    {
+      "from": "EL1MCC20AA02",
+      "to": "EL1HVS10TR01",
+      "medium": "coolant",
+      "label": "권선 유냉 귀환",
+      "lag": [
+        2.0,
+        8.0
+      ],
+      "flow_tag": "EL1MCC20CF01"
+    },
+    {
+      "from": "EL1MCC20AA03",
+      "to": "EL1HVS10TR01",
+      "medium": "coolant",
+      "label": "우회 냉각유",
+      "lag": [
+        2.0,
+        8.0
+      ]
+    },
+    {
+      "from": "EL1EMG10FN01",
+      "to": "EL1EMG10PN01",
+      "medium": "smoke",
+      "label": "급기 환기",
+      "lag": [
+        1.0,
+        6.0
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "id": "OPC-001",
+      "from": "EL1HVS10TR01",
+      "to": "EL1SWG10CB01",
+      "out_bbox": [
+        0.882,
+        0.13,
+        0.988,
+        0.23
+      ],
+      "in_bbox": [
+        0.012,
+        0.13,
+        0.118,
+        0.23
+      ]
+    },
+    {
+      "id": "OPC-002",
+      "from": "EL1EMG10CB01",
+      "to": "EL1SWG10CB01",
+      "out_bbox": [
+        0.882,
+        0.31,
+        0.988,
+        0.41000000000000003
+      ],
+      "in_bbox": [
+        0.012,
+        0.31,
+        0.118,
+        0.41000000000000003
+      ]
+    },
+    {
+      "id": "OPC-003",
+      "from": "EL1SWG10CB01",
+      "to": "EL1MCC10CB01",
+      "out_bbox": [
+        0.882,
+        0.49,
+        0.988,
+        0.59
+      ],
+      "in_bbox": [
+        0.012,
+        0.49,
+        0.118,
+        0.59
+      ]
+    },
+    {
+      "id": "OPC-004",
+      "from": "EL1SWG10CB01",
+      "to": "EL1PNL10CB01",
+      "out_bbox": [
+        0.882,
+        0.13,
+        0.988,
+        0.23
+      ],
+      "in_bbox": [
+        0.012,
+        0.13,
+        0.118,
+        0.23
+      ]
+    },
+    {
+      "id": "OPC-005",
+      "from": "EL1MCC20AA02",
+      "to": "EL1HVS10TR01",
+      "out_bbox": [
+        0.882,
+        0.31,
+        0.988,
+        0.41000000000000003
+      ],
+      "in_bbox": [
+        0.012,
+        0.31,
+        0.118,
+        0.41000000000000003
+      ]
+    },
+    {
+      "id": "OPC-006",
+      "from": "EL1MCC20AA03",
+      "to": "EL1HVS10TR01",
+      "out_bbox": [
+        0.882,
+        0.49,
+        0.988,
+        0.59
+      ],
+      "in_bbox": [
+        0.012,
+        0.49,
+        0.118,
+        0.59
+      ]
+    }
+  ],
+  "voting": [
+    {
+      "tag": "EL1SWG10CE01",
+      "logic": "2oo3",
+      "channels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "tolerance": 45.0
+    }
+  ],
+  "moc": [
+    {
+      "moc_no": "MOP-2026-2104",
+      "kks": "EL1MCC10AP01",
+      "tag": "EL1MCC10CP01",
+      "param": "alarm_high",
+      "old": 3.5,
+      "new": 3.9,
+      "unit": "bar",
+      "design_limit": 4.5,
+      "approved_by": "FE-202",
+      "approved_on": "2026-11-03",
+      "status": "approved",
+      "reason": "변압기 부하 증설에 따른 오일 순환펌프 압력 상한 변경 (IEC 승인)"
+    }
+  ],
+  "personnel": [
+    {
+      "id": "EL-201",
+      "name": "강전력",
+      "role": "전력감독",
+      "authorized_sectors": [
+        "*"
+      ]
+    },
+    {
+      "id": "FE-202",
+      "name": "권태호",
+      "role": "특고압 기술책임자",
+      "authorized_sectors": [
+        "hv_substation",
+        "main_switchgear",
+        "mcc_motor"
+      ]
+    },
+    {
+      "id": "FE-218",
+      "name": "남기훈",
+      "role": "배선·접지 담당",
+      "authorized_sectors": [
+        "lighting_panel",
+        "emergency_ground"
+      ]
+    },
+    {
+      "id": "FE-205",
+      "name": "박전기",
+      "role": "전기 안전관리자",
+      "authorized_sectors": [
+        "*"
+      ]
+    }
+  ],
+  "aop": [
+    {
+      "id": "EOP-201-TR01",
+      "title": "주변압기 과열 · 상류 유냉 조절밸브 고착",
+      "sectors": [
+        "hv_substation",
+        "mcc_motor"
+      ],
+      "triggers": [
+        "EL1HVS10CT01",
+        "EL1MCC20CG02"
+      ],
+      "steps": [
+        "냉각유 우회밸브를 열어 변압기 권선 온도를 낮춘다",
+        "부하가 계속 오르면 모선연결 차단기를 절체한다"
+      ],
+      "risk_actions": [
+        "우회밸브 개방",
+        "모선 절체"
+      ],
+      "high_risk": true
+    },
+    {
+      "id": "EOP-202-CT01",
+      "title": "주모선 CT 전류 채널 편차",
+      "sectors": [
+        "main_switchgear"
+      ],
+      "triggers": [
+        "EL1SWG10CE01"
+      ],
+      "steps": [
+        "편차 난 CT 채널을 보팅에서 우회하고 현장 클램프미터로 실측한다"
+      ],
+      "risk_actions": [],
+      "high_risk": false
+    },
+    {
+      "id": "EOP-203-MT01",
+      "title": "MCC 인버터 모터 진동 급등 (고위험)",
+      "sectors": [
+        "mcc_motor"
+      ],
+      "triggers": [
+        "EL1MCC10CY01"
+      ],
+      "steps": [
+        "즉시 MCC 피더 차단 및 예비 전동기 절체"
+      ],
+      "risk_actions": [
+        "피더 VFD 비상정지"
+      ],
+      "high_risk": true
+    },
+    {
+      "id": "EOP-205-FAN",
+      "title": "발전기실 급기팬 전류 저하 · 실내 차압 하락",
+      "sectors": [
+        "emergency_ground"
+      ],
+      "triggers": [
+        "EL1EMG10CE01",
+        "EL1EMG10CP01"
+      ],
+      "steps": [
+        "예비 급기팬을 투입하고 발전기실 환기 루버를 확인한다"
+      ],
+      "risk_actions": [],
+      "high_risk": false
+    },
+    {
+      "id": "EOP-COM-FLT",
+      "title": "SCADA 전류·온도 계측 고정",
+      "sectors": [
+        "*"
+      ],
+      "triggers": [],
+      "steps": [
+        "통신 RCU 리셋 및 현장 계기 확인"
+      ],
+      "risk_actions": [],
+      "high_risk": false,
+      "role": "flatline"
+    },
+    {
+      "id": "EOP-COM-SPK",
+      "title": "개폐 서지 순간 잡음 (스파이크)",
+      "sectors": [
+        "*"
+      ],
+      "triggers": [],
+      "steps": [
+        "차폐 케이블 접지 및 서지보호기 점검"
+      ],
+      "risk_actions": [],
+      "high_risk": false,
+      "role": "spike"
+    }
+  ],
+  "a0_drawings": [],
+  "interlocks": [
+    {
+      "aop_id": "EOP-201-TR01",
+      "target": "EL1MCC20AA02",
+      "fault": "VALVE_STUCK_LOW",
+      "steps": [
+        {
+          "no": 1,
+          "req_depth": -1,
+          "kks": "EL1MCC10AP01",
+          "check": {
+            "kind": "below",
+            "tag": "EL1MCC10CP01",
+            "value": 4.2
+          },
+          "text": "오일 순환펌프 토출압 4.2 bar 이하 확인"
+        },
+        {
+          "no": 2,
+          "req_depth": 0,
+          "kks": "EL1MCC20AA03",
+          "check": {
+            "kind": "at_least",
+            "tag": "EL1MCC20CG03",
+            "value": 50.0
+          },
+          "text": "우회밸브 50% 이상 개방 확인"
+        },
+        {
+          "no": 3,
+          "req_depth": 0,
+          "kks": "EL1MCC20AA02",
+          "check": {
+            "kind": "loto"
+          },
+          "text": "활선 LOTO 잠금표지 서명 확인"
+        }
+      ]
+    }
+  ],
+  "symbol_legend": [
+    {
+      "class": "pump",
+      "label": "펌프",
+      "shape": "원 + 삼각 받침 + 토출구",
+      "kinds": [
+        "pump"
+      ]
+    },
+    {
+      "class": "valve",
+      "label": "밸브",
+      "shape": "나비넥타이 (▷◁)",
+      "kinds": [
+        "valve"
+      ]
+    },
+    {
+      "class": "fan",
+      "label": "팬 · 공조기",
+      "shape": "원 + 날개",
+      "kinds": [
+        "fan"
+      ]
+    },
+    {
+      "class": "exchanger",
+      "label": "열교환기 · 칠러",
+      "shape": "원 + 지그재그 관",
+      "kinds": [
+        "exchanger"
+      ]
+    },
+    {
+      "class": "vessel",
+      "label": "용기 · 탱크 · 헤드",
+      "shape": "세로 캡슐",
+      "kinds": [
+        "tank"
+      ]
+    },
+    {
+      "class": "breaker",
+      "label": "차단기 · 개폐기",
+      "shape": "사각 + X",
+      "kinds": [
+        "breaker"
+      ]
+    },
+    {
+      "class": "transformer",
+      "label": "변압기",
+      "shape": "겹친 원 두 개",
+      "kinds": [
+        "transformer"
+      ]
+    },
+    {
+      "class": "generator",
+      "label": "발전기",
+      "shape": "원 + 사인파",
+      "kinds": [
+        "generator"
+      ]
+    },
+    {
+      "class": "panel",
+      "label": "배전반 · 수신기 · 제어반",
+      "shape": "사각 + 가로줄",
+      "kinds": [
+        "panel",
+        "motor"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-09-22",
+      "drawing": "WIR-203-MCC",
+      "kind": "revision",
+      "rev": "Rev.4",
+      "note": "VFD MCC 유냉 제어 루프 개정"
+    }
+  ],
+  "physics": {
+    "valve": "EL1MCC20AA02",
+    "bypass": "EL1MCC20AA03",
+    "tag_valve": "EL1MCC20CG02",
+    "tag_bypass": "EL1MCC20CG03",
+    "tag_flow": "EL1MCC20CF01",
+    "tag_pump": "EL1MCC10CP01",
+    "tag_hot": "EL1HVS10CT01",
+    "qd": 620.0,
+    "u0": 0.78,
+    "kb": 0.42,
+    "p0": 3.1,
+    "p_gain": 0.65,
+    "t0": 64.0,
+    "tin": 22.0,
+    "m": 12000.0,
+    "advection_ms": 4200,
+    "shown": [
+      "EL1MCC20CG02",
+      "EL1MCC20CG03",
+      "EL1MCC20CF01",
+      "EL1MCC10CP01",
+      "EL1HVS10CT01"
+    ],
+    "drift_tag": "EL1SWG10CE01",
+    "drift_bias": -420.0
+  }
+}

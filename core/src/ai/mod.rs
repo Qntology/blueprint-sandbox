@@ -30,6 +30,7 @@ pub mod kv_turbo;
 pub mod ocr;
 pub mod original;
 pub mod pointer;
+pub mod prepare;
 pub mod pyramid;
 pub mod residency;
 pub mod runtime;
