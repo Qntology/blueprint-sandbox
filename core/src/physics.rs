@@ -20,6 +20,8 @@ use std::collections::{BTreeMap, VecDeque};
 
 use serde::Serialize;
 
+use crate::ai::fisher_stem::{sha256_hex_bytes, sha256_hex_f32, waveform_to_log_spec, SubbandEnergySummary};
+use crate::decision::MultimodalEvidence;
 pub use crate::domain::PhysicsConfig;
 use crate::lattice::Lattice;
 use crate::timeseries::{classify_with, fault_code, onset_lag, Baseline, SignalState, BASELINE_SECS};
@@ -57,6 +59,186 @@ pub enum Fault {
 pub enum Command {
     /// 급수 바이패스 밸브 개도 명령 (%)
     SetBypass { open_pct: f64 },
+}
+
+/// 물리엔진 · 현장 음향/초음파 레짐 (2 kHz ~ 50 kHz 서브밴드 분석용)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AcousticRegime {
+    Normal,
+    ValveCavitation,
+    BearingRubUltrasound,
+    SensorDriftCalm,
+    CoolantMicroLeak,
+}
+
+impl AcousticRegime {
+    pub fn code(self) -> &'static str {
+        match self {
+            AcousticRegime::Normal => "normal",
+            AcousticRegime::ValveCavitation => "valve_cavitation",
+            AcousticRegime::BearingRubUltrasound => "bearing_rub_ultrasound",
+            AcousticRegime::SensorDriftCalm => "sensor_drift_calm",
+            AcousticRegime::CoolantMicroLeak => "coolant_micro_leak",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            AcousticRegime::Normal => "정상 유동음",
+            AcousticRegime::ValveCavitation => "조절밸브 캐비테이션 초음파",
+            AcousticRegime::BearingRubUltrasound => "회전체 베어링 마찰 초음파",
+            AcousticRegime::SensorDriftCalm => "전송기 드리프트 (물리음 정상)",
+            AcousticRegime::CoolantMicroLeak => "고압 냉각수/증기 미세 누설음",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "normal" => Some(Self::Normal),
+            "valve_cavitation" | "cavitation" => Some(Self::ValveCavitation),
+            "bearing_rub_ultrasound" | "bearing_rub" | "bearing" => Some(Self::BearingRubUltrasound),
+            "sensor_drift_calm" | "sensor_drift" | "drift" => Some(Self::SensorDriftCalm),
+            "coolant_micro_leak" | "micro_leak" | "leak" => Some(Self::CoolantMicroLeak),
+            _ => None,
+        }
+    }
+}
+
+/// CPU 상주 FISHER + AvBridge 가 산출한 실시간 음향 · 진동 텔레메트리
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct AcousticTelemetry {
+    pub regime: String,
+    pub summary: SubbandEnergySummary,
+    pub anomaly_score: Option<f32>,
+    pub spectral_residual: Option<f32>,
+    pub audio_sha256: String,
+}
+
+fn next_rand_unit(rng: &mut u64) -> f32 {
+    *rng ^= *rng << 13;
+    *rng ^= *rng >> 7;
+    *rng ^= *rng << 17;
+    ((*rng >> 11) as f64 / (1u64 << 53) as f64) as f32 * 2.0 - 1.0
+}
+
+/// 레짐별 결정론적 물리 음향 · 초음파 파형(`-1.0..=1.0`)을 합성합니다.
+pub fn synthesize_signal(regime: AcousticRegime, sample_rate: u32, duration_ms: u32, seed: u64) -> Vec<f32> {
+    let sr = sample_rate.max(16_000);
+    let n = ((sr as u64 * duration_ms.max(50) as u64) / 1000).max(160) as usize;
+    let mut rng = seed.max(1);
+    let tau = std::f32::consts::TAU;
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / sr as f32;
+        let noise = next_rand_unit(&mut rng);
+        let hf_noise = next_rand_unit(&mut rng);
+        let base_hum = 0.040 * (tau * 120.0 * t).sin() + 0.022 * (tau * 240.0 * t).sin() + 0.012 * (tau * 360.0 * t).sin();
+        let val = match regime {
+            AcousticRegime::Normal | AcousticRegime::SensorDriftCalm => base_hum + 0.014 * noise,
+            AcousticRegime::ValveCavitation => {
+                let surge = 0.5 + 0.5 * (tau * 4.5 * t).sin();
+                let audible = 0.065 * (tau * 4_200.0 * t).sin() + 0.055 * (tau * 6_300.0 * t).sin();
+                let us = if sr >= 40_000 {
+                    0.24 * (tau * 10_500.0 * t).sin()
+                        + 0.28 * (tau * 14_800.0 * t).sin()
+                        + 0.18 * (tau * 17_200.0 * t).sin()
+                        + 0.08 * (tau * 25_000.0 * t).sin()
+                } else {
+                    0.26 * (tau * 5_600.0 * t).sin() + 0.22 * (tau * 7_100.0 * t).sin()
+                };
+                0.7 * base_hum + (0.04 * surge + audible + us) * (0.65 + 0.35 * surge) + 0.08 * hf_noise
+            }
+            AcousticRegime::BearingRubUltrasound => {
+                let pulse = (tau * 35.0 * t).sin().max(0.0).powi(3);
+                let audible = 0.09 * (tau * 5_200.0 * t).sin();
+                let us = if sr >= 48_000 {
+                    0.26 * (tau * 14_500.0 * t).sin() + 0.24 * (tau * 26_500.0 * t).sin() + 0.18 * (tau * 38_000.0 * t).sin()
+                } else {
+                    0.30 * (tau * 6_400.0 * t).sin() + 0.20 * (tau * 7_400.0 * t).sin()
+                };
+                base_hum + audible + (0.5 + 0.7 * pulse) * us + 0.05 * hf_noise
+            }
+            AcousticRegime::CoolantMicroLeak => {
+                let audible = 0.05 * (tau * 6_800.0 * t).sin();
+                let hiss = if sr >= 48_000 {
+                    0.22 * (tau * 22_000.0 * t).sin() + 0.25 * (tau * 33_500.0 * t).sin() + 0.18 * (tau * 41_000.0 * t).sin()
+                } else {
+                    0.26 * (tau * 6_900.0 * t).sin() + 0.24 * (tau * 7_600.0 * t).sin()
+                };
+                0.5 * base_hum + audible + hiss + 0.14 * hf_noise
+            }
+        };
+        out.push(val.clamp(-0.98, 0.98));
+    }
+    out
+}
+
+/// 스펙트로그램을 `Zoro-1 mmproj` 입력용 RGB8 스케일로그램 이미지(`width * height * 3`)로 렌더링합니다.
+pub fn synthesize_scalogram_rgb(samples: &[f32], sample_rate: u32, width: u32, height: u32) -> anyhow::Result<Vec<u8>> {
+    anyhow::ensure!(width > 0 && height > 0, "스케일로그램 해상도는 양수여야 합니다: {width}x{height}");
+    let spec = waveform_to_log_spec(samples, sample_rate.max(16_000))?;
+    let t_len = spec.time_frames.max(1);
+    let f_len = spec.freq_bins.max(1);
+    let mut vmin = f32::INFINITY;
+    let mut vmax = f32::NEG_INFINITY;
+    for &x in &spec.data {
+        vmin = vmin.min(x);
+        vmax = vmax.max(x);
+    }
+    let span = (vmax - vmin).max(1e-4);
+    let mut rgb = Vec::with_capacity((width * height * 3) as usize);
+    for y in 0..height {
+        let fy = 1.0 - (y as f32 / height.saturating_sub(1).max(1) as f32);
+        let f_idx = ((fy * (f_len - 1) as f32).round() as usize).min(f_len - 1);
+        for x in 0..width {
+            let fx = x as f32 / width.saturating_sub(1).max(1) as f32;
+            let t_idx = ((fx * (t_len - 1) as f32).round() as usize).min(t_len - 1);
+            let val = spec.data.get(t_idx * f_len + f_idx).copied().unwrap_or(vmin);
+            let norm = ((val - vmin) / span).clamp(0.0, 1.0);
+            let (r, g, b) = if norm < 0.35 {
+                let u = norm / 0.35;
+                ((12.0 + 24.0 * u) as u8, (28.0 + 130.0 * u) as u8, (72.0 + 155.0 * u) as u8)
+            } else if norm < 0.70 {
+                let u = (norm - 0.35) / 0.35;
+                ((36.0 + 205.0 * u) as u8, (158.0 + 78.0 * u) as u8, (227.0 - 175.0 * u) as u8)
+            } else {
+                let u = (norm - 0.70) / 0.30;
+                ((241.0 + 14.0 * u) as u8, (236.0 - 150.0 * u) as u8, (52.0 - 20.0 * u) as u8)
+            };
+            rgb.push(r);
+            rgb.push(g);
+            rgb.push(b);
+        }
+    }
+    Ok(rgb)
+}
+
+/// 현장 / 시뮬레이터 파형과 선택적 스케일로그램으로부터 [`MultimodalEvidence`] 를 조립합니다.
+pub fn build_multimodal_evidence(samples: Vec<f32>, sample_rate: u32, reference_audio: Option<Vec<f32>>, band_range: Option<(usize, usize)>) -> MultimodalEvidence {
+    let sr = sample_rate.max(16_000);
+    let audio_summary = waveform_to_log_spec(&samples, sr).ok().map(|s| s.summary);
+    let audio_sha256 = (!samples.is_empty()).then(|| sha256_hex_f32(&samples));
+    let (image_rgb, image_size, vision_sha256) = match synthesize_scalogram_rgb(&samples, sr, 112, 112) {
+        Ok(rgb) => {
+            let hash = sha256_hex_bytes(&rgb);
+            (Some(rgb), Some((112, 112)), Some(hash))
+        }
+        Err(_) => (None, None, None),
+    };
+    MultimodalEvidence {
+        audio_samples: Some(samples),
+        audio_sample_rate: sr,
+        reference_audio,
+        band_range,
+        image_rgb,
+        image_size,
+        audio_summary,
+        audio_sha256,
+        vision_sha256,
+        anomaly_score: None,
+        spectral_residual: None,
+    }
 }
 
 /// 급수 · 수냉 계통 시뮬레이터
@@ -200,6 +382,28 @@ impl PlantSim {
                 ring.push(&tag, t, v);
             }
         }
+    }
+
+    /// 현재 시뮬레이터 물리 상태(밸브 고착, 과열, 전송기 드리프트)에 대응하는 음향 레짐을 반환합니다.
+    pub fn acoustic_regime(&self) -> AcousticRegime {
+        if self.stuck.is_some() && self.bypass < 0.35 {
+            AcousticRegime::ValveCavitation
+        } else if self.t_sh > self.cfg.t0 + 12.0 {
+            AcousticRegime::CoolantMicroLeak
+        } else if !self.bias.is_empty() {
+            AcousticRegime::SensorDriftCalm
+        } else {
+            AcousticRegime::Normal
+        }
+    }
+
+    /// 현재 물리 상태에 맞는 설비 음향/초음파 파형 + 정상 기준선 + 스케일로그램을 생성합니다.
+    pub fn sample_multimodal(&self, sample_rate: u32, duration_ms: u32) -> MultimodalEvidence {
+        let sr = sample_rate.max(16_000);
+        let seed = (self.t_ms as u64).wrapping_mul(6364136223846793005) ^ 0x9E37_79B9_7F4A_7C15;
+        let samples = synthesize_signal(self.acoustic_regime(), sr, duration_ms, seed);
+        let reference = synthesize_signal(AcousticRegime::Normal, sr, duration_ms, 0x517c_c1b7_2722_0a95);
+        build_multimodal_evidence(samples, sr, Some(reference), None)
     }
 }
 
@@ -413,6 +617,17 @@ impl Tracker {
 
 /// 추적기가 연 사건: 링버퍼 60초를 1초 간격으로 얼린 계측과, 경보(또는 선행 경보) 한 건
 pub fn incident_from(db: &Lattice, call: &OpenCall, ring: &LiveRing, id: &str) -> crate::case::Incident {
+    incident_from_with_evidence(db, call, ring, id, None)
+}
+
+/// 음향 · 진동 · 열화상/스케일로그램 근거가 함께 채취된 물리엔진 사건을 생성합니다.
+pub fn incident_from_with_evidence(
+    db: &Lattice,
+    call: &OpenCall,
+    ring: &LiveRing,
+    id: &str,
+    multimodal: Option<MultimodalEvidence>,
+) -> crate::case::Incident {
     use crate::case::{AlarmEvent, AlarmKind, Incident, IncidentSource};
     use chrono::TimeZone;
     let at = chrono::Utc.timestamp_millis_opt(call.at_ms).single().unwrap_or_else(chrono::Utc::now);
@@ -436,6 +651,7 @@ pub fn incident_from(db: &Lattice, call: &OpenCall, ring: &LiveRing, id: &str) -
         reports: Vec::new(),
         received_at: at,
         scenario: Some("PHYS".into()),
+        multimodal,
     }
 }
 

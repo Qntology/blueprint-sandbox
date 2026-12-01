@@ -160,6 +160,9 @@ pub struct FieldReport {
     /// 스캔 이미지 해시 (같은 장 중복 확인)
     pub content_hash: Option<String>,
     pub timings: Option<ReadTimings>,
+    /// 현장 단말 음향 · 진동 · 열화상 멀티모달 근거 (선택)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub multimodal: Option<crate::decision::MultimodalEvidence>,
 }
 
 impl fmt::Debug for FieldReport {
@@ -170,6 +173,7 @@ impl fmt::Debug for FieldReport {
             .field("tag", &self.tag)
             .field("reading", &self.reading)
             .field("moc_no", &self.moc_no)
+            .field("has_multimodal", &self.multimodal.as_ref().is_some_and(|m| m.has_signal_or_vision()))
             .field("worker_id", &self.worker_id.as_deref().map(|_| "***"))
             .field("worker_name", &self.worker_name.as_deref().map(crate::privacy::mask_name))
             .finish()
@@ -200,6 +204,7 @@ impl FieldReport {
             corrections: Vec::new(),
             content_hash: None,
             timings: None,
+            multimodal: None,
         }
     }
 }
@@ -223,6 +228,8 @@ pub struct Incident {
     pub received_at: DateTime<Utc>,
     /// 합성 시나리오 번호 (시연 · 시험용)
     pub scenario: Option<String>,
+    /// DCS · 물리엔진 사건에 첨부된 음향 · 진동 · 열화상 멀티모달 근거 (선택)
+    pub multimodal: Option<crate::decision::MultimodalEvidence>,
 }
 
 impl Drop for Incident {
@@ -254,7 +261,13 @@ impl Incident {
             reports: self.reports.clone(),
             received_at: self.received_at,
             scenario: self.scenario.clone(),
+            multimodal: self.multimodal.clone(),
         }
+    }
+
+    /// 사건 본체 또는 최신 현장 보고에 실린 멀티모달 근거(음향 · 진동 · 열화상).
+    pub fn multimodal_evidence(&self) -> Option<&crate::decision::MultimodalEvidence> {
+        self.multimodal.as_ref().or_else(|| self.reports.iter().rev().find_map(|r| r.multimodal.as_ref()))
     }
 
     /// 알람 태그. 알람이 없으면 현장 보고의 태그입니다.

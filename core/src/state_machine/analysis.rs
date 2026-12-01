@@ -19,7 +19,7 @@ use super::gate4_5_finalize::{select_aop, template_summary};
 use crate::ai::trace;
 use crate::case::{AlarmKind, FieldKind, Incident};
 use crate::causal::{event_chain, ChainEvent};
-use crate::decision::DecisionModel;
+use crate::decision::{DecisionModel, MultimodalEvidence};
 use crate::drafting::{draft_aop, AopDraft, TextWriter};
 use crate::interlock::{self, InterlockState};
 use crate::lattice::Lattice;
@@ -200,12 +200,28 @@ pub fn analyze(db: &Lattice, incident: &Incident, brains: Brains<'_>, sds_id: &s
     // Gate 3: 판정 + Zoro-1 (모델 사용 기록을 함께 모읍니다)
     let model_started = Instant::now();
     let tag = route.tag.clone().unwrap_or_default();
-    let case = Judging { db, telemetry: &telemetry, tag: &tag, now, signal: signal.as_ref(), vote: vote.as_ref(), field: field_checks.first(), drift: drift.as_ref(), moc: moc.as_ref(), flatline };
+    let evidence = incident.multimodal_evidence();
+    let case = Judging {
+        db,
+        telemetry: &telemetry,
+        tag: &tag,
+        now,
+        signal: signal.as_ref(),
+        vote: vote.as_ref(),
+        field: field_checks.first(),
+        drift: drift.as_ref(),
+        moc: moc.as_ref(),
+        flatline,
+        evidence,
+    };
     let (judged, model_trace) = trace::capture(|| judge(&case, brains.model));
     let (substantive, next, reason) = judged?;
     let model_ms = model_started.elapsed().as_secs_f64() * 1e3;
     let candidate = substantive.decided.judgement.verdict;
     codes.push(candidate.code().to_string());
+    if substantive.decided.multimodal_used {
+        codes.push("G3_MULTIMODAL_AV".into());
+    }
     if let Some(c) = substantive.causal.as_ref() {
         codes.push(if c.root.is_some() { "G3_CAUSAL_LAG_MATCH".into() } else { "G3_NO_UPSTREAM_CAUSE".into() });
     }
@@ -260,6 +276,12 @@ pub fn analyze(db: &Lattice, incident: &Incident, brains: Brains<'_>, sds_id: &s
         decomposed_confidences: substantive.decided.axes.clone(),
         min_confidence: confidence,
         center_ms: causal.and_then(|c| c.alarm_departure_ms).map(|t| t.round() as i64).unwrap_or(trigger.at_ms),
+        multimodal_used: substantive.decided.multimodal_used,
+        audio_sha256: substantive.decided.audio_sha256.clone(),
+        vision_sha256: substantive.decided.vision_sha256.clone(),
+        audio_summary: substantive.decided.audio_summary.clone(),
+        anomaly_score: substantive.decided.anomaly_score,
+        spectral_residual: substantive.decided.spectral_residual,
     };
     Ok(Analysis {
         route,
@@ -348,13 +370,14 @@ struct Judging<'a> {
     drift: Option<&'a DriftFinding>,
     moc: Option<&'a MocCheck>,
     flatline: bool,
+    evidence: Option<&'a MultimodalEvidence>,
 }
 
 /// 판정 후보와 다음 갈 곳. MOC → 동결 → 채널 편차 → 계통 원인 순서로 봅니다.
 fn judge(c: &Judging<'_>, model: Option<&dyn DecisionModel>) -> Result<(Substantive, Next, String)> {
     let db = c.db;
     if let Some(m) = c.moc {
-        let s = gate3_substantive::evaluate_moc(db, m, model)?;
+        let s = gate3_substantive::evaluate_moc_with_evidence(db, m, model, c.evidence)?;
         return Ok(match &m.outcome {
             MocOutcome::Verified => (s, Next::Ready, "Red-line 변경이 승인 원장과 일치합니다".to_string()),
             MocOutcome::Contradiction { reason } => (s, Next::Locked, reason.clone()),
@@ -364,12 +387,12 @@ fn judge(c: &Judging<'_>, model: Option<&dyn DecisionModel>) -> Result<(Substant
     let no_signal = SignalReport { tag: c.tag.to_string(), state: SignalState::NoData, channels: Vec::new() };
     let signal = c.signal.unwrap_or(&no_signal);
     if c.flatline {
-        let s = gate3_substantive::evaluate_instrument(db, c.tag, Verdict::G1SensorFlatline, signal, c.vote, c.field, None, model)?;
+        let s = gate3_substantive::evaluate_instrument_with_evidence(db, c.tag, Verdict::G1SensorFlatline, signal, c.vote, c.field, None, model, c.evidence)?;
         return Ok((s, Next::Ready, "계측값이 30초 넘게 고정되어 계측기 동결로 봅니다".to_string()));
     }
     match c.drift {
         Some(d @ DriftFinding::Isolated { channel, field_confirmed }) => {
-            let s = gate3_substantive::evaluate_instrument(db, c.tag, Verdict::G2SensorDriftIsolated, signal, c.vote, c.field, Some(d), model)?;
+            let s = gate3_substantive::evaluate_instrument_with_evidence(db, c.tag, Verdict::G2SensorDriftIsolated, signal, c.vote, c.field, Some(d), model, c.evidence)?;
             return Ok(if *field_confirmed {
                 (s, Next::Ready, format!("채널 {channel} 단독 드리프트를 현장 게이지로 확인했습니다 (트립 보류)"))
             } else {
@@ -377,12 +400,12 @@ fn judge(c: &Judging<'_>, model: Option<&dyn DecisionModel>) -> Result<(Substant
             });
         }
         Some(d @ DriftFinding::FieldSidesWithOutlier { channel }) => {
-            let s = gate3_substantive::evaluate_instrument(db, c.tag, Verdict::G2FieldRecheckRequired, signal, c.vote, c.field, Some(d), model)?;
+            let s = gate3_substantive::evaluate_instrument_with_evidence(db, c.tag, Verdict::G2FieldRecheckRequired, signal, c.vote, c.field, Some(d), model, c.evidence)?;
             return Ok((s, Next::AwaitingField, format!("현장 게이지가 벗어난 채널 {channel} 과 같습니다. 실제 변화일 수 있어 재점검이 필요합니다")));
         }
         _ => {}
     }
-    let s = gate3_substantive::evaluate_alarm(db, c.telemetry, c.tag, c.now, signal, c.vote, model)?;
+    let s = gate3_substantive::evaluate_alarm_with_evidence(db, c.telemetry, c.tag, c.now, signal, c.vote, model, c.evidence)?;
     let reason = match s.decided.judgement.verdict {
         Verdict::G3AdverseUpstreamCause => {
             let root = s.causal.as_ref().and_then(|x| x.root.as_ref());
@@ -400,7 +423,20 @@ fn placeholder(route: Route, trigger: SdsTrigger, mut stages: Vec<StageRecord>, 
     for n in (stages.len() as u8 + 1)..=5 {
         stages.push(record(n, 0.0, StageStatus::Skipped, "앞 단계에서 멈춤"));
     }
-    let sds = SdsSnapshot { sds_id: sds_id.to_string(), trigger_kind: trigger.kind.code().to_string(), gate_state_vector: codes, decomposed_confidences: Vec::new(), min_confidence: None, center_ms: trigger.at_ms };
+    let sds = SdsSnapshot {
+        sds_id: sds_id.to_string(),
+        trigger_kind: trigger.kind.code().to_string(),
+        gate_state_vector: codes,
+        decomposed_confidences: Vec::new(),
+        min_confidence: None,
+        center_ms: trigger.at_ms,
+        multimodal_used: false,
+        audio_sha256: None,
+        vision_sha256: None,
+        audio_summary: None,
+        anomaly_score: None,
+        spectral_residual: None,
+    };
     Analysis {
         route,
         trigger,

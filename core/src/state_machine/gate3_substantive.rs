@@ -14,11 +14,11 @@ use serde::Serialize;
 use super::gate1_formal::{SignalReport, SignalState};
 use super::gate2_consistency::{DriftFinding, FieldCheck, MocCheck, VoteResult};
 use crate::causal::{trace_root_cause, CausalReport};
-use crate::decision::{DecisionModel, DecisionTask, Fact};
+use crate::decision::{DecisionModel, DecisionTask, Fact, MultimodalEvidence};
 use crate::lattice::{Lattice, SensorRow};
 use crate::plant::{fmt_value, Direction};
 use crate::timeseries::{ttf, Telemetry, SLOPE_SAMPLES};
-use crate::verdict::{decide, judge_by_axes, judge_by_criteria, Axis, Decided, Verdict};
+use crate::verdict::{decide_with_evidence, judge_by_axes_with_evidence, judge_by_criteria_with_evidence, Axis, Decided, Verdict};
 
 /// 원인 판정의 선택지 (기획안 Stage 4 의 세 막대)
 pub const OPTIONS: [Verdict; 3] = [Verdict::G3AdverseUpstreamCause, Verdict::G3ViolationHighRisk, Verdict::G3EligibleNormal];
@@ -82,6 +82,30 @@ fn sensor_health_text(db: &Lattice, signal: &SignalReport, vote: Option<&VoteRes
     parts.join(", ")
 }
 
+fn acoustic_fact(evidence: Option<&MultimodalEvidence>) -> Option<Fact> {
+    let ev = evidence?;
+    let summary = ev.audio_summary.clone().or_else(|| {
+        let samples = ev.audio_samples.as_deref().filter(|s| !s.is_empty())?;
+        let sr = ev.audio_sample_rate.max(16_000);
+        crate::ai::fisher_stem::waveform_to_log_spec(samples, sr).ok().map(|spec| spec.summary)
+    })?;
+    let residual = ev
+        .spectral_residual
+        .map(|r| format!(", 기준 파형 잔차 {r:.2}"))
+        .unwrap_or_default();
+    Some(Fact::new(
+        "음향 · 진동 스펙트럼",
+        format!(
+            "정점 {:.0} Hz, 고주파(>8kHz) 비중 {:.1}%, RMS {:.3} ({} Hz{})",
+            summary.peak_freq_hz,
+            summary.ultrasound_ratio * 100.0,
+            summary.rms,
+            summary.sample_rate,
+            residual
+        ),
+    ))
+}
+
 /// DCS 알람의 원인 판정. `telemetry` 는 잡음을 걸러 낸 계측입니다.
 pub fn evaluate_alarm(
     db: &Lattice,
@@ -92,6 +116,21 @@ pub fn evaluate_alarm(
     vote: Option<&VoteResult>,
     model: Option<&dyn DecisionModel>,
 ) -> Result<Substantive> {
+    evaluate_alarm_with_evidence(db, telemetry, alarm_tag, now_ms, signal, vote, model, None)
+}
+
+/// 비전 · 음향/진동 멀티모달 근거를 함께 반영하는 DCS 알람 원인 판정.
+#[allow(clippy::too_many_arguments)]
+pub fn evaluate_alarm_with_evidence(
+    db: &Lattice,
+    telemetry: &Telemetry,
+    alarm_tag: &str,
+    now_ms: i64,
+    signal: &SignalReport,
+    vote: Option<&VoteResult>,
+    model: Option<&dyn DecisionModel>,
+    evidence: Option<&MultimodalEvidence>,
+) -> Result<Substantive> {
     let Some(sensor) = db.sensor(alarm_tag) else { anyhow::bail!("원장에 없는 센서입니다: {alarm_tag}") };
     let causal = trace_root_cause(db, telemetry, alarm_tag, now_ms);
     let series = telemetry.get(alarm_tag);
@@ -100,6 +139,7 @@ pub fn evaluate_alarm(
     let ttf_secs = ttf(sensor, now_value, slope);
     let health = sensor_health_text(db, signal, vote, None);
     let trip = &db.terms().trip;
+    let acoustic = acoustic_fact(evidence);
 
     let rule = if causal.root.is_some() {
         Verdict::G3AdverseUpstreamCause
@@ -172,18 +212,24 @@ pub fn evaluate_alarm(
             });
         }
     }
-    axes.push(Axis { name: AXIS_SENSOR.into(), facts: vec![Fact::new("신호 상태", health)] });
+    let mut sensor_facts = vec![Fact::new("신호 상태", health)];
+    if let Some(af) = acoustic {
+        facts.push(af.clone());
+        sensor_facts.push(af);
+    }
+    axes.push(Axis { name: AXIS_SENSOR.into(), facts: sensor_facts });
 
     let task = DecisionTask { title: db.terms().decision_title(), facts: facts.clone(), options: OPTIONS.to_vec() };
     let decided = match rule {
-        Verdict::G3EligibleNormal => judge_by_criteria(rule, &task, (Verdict::G3EligibleNormal, Verdict::G3ViolationHighRisk), &NORMAL_CRITERIA, model)?,
-        Verdict::G3AdverseUpstreamCause => judge_by_axes(rule, &task, Verdict::G3ViolationHighRisk, &axes, model)?,
-        _ => judge_by_axes(rule, &task, Verdict::G3AdverseUpstreamCause, &axes, model)?,
+        Verdict::G3EligibleNormal => judge_by_criteria_with_evidence(rule, &task, (Verdict::G3EligibleNormal, Verdict::G3ViolationHighRisk), &NORMAL_CRITERIA, model, evidence)?,
+        Verdict::G3AdverseUpstreamCause => judge_by_axes_with_evidence(rule, &task, Verdict::G3ViolationHighRisk, &axes, model, evidence)?,
+        _ => judge_by_axes_with_evidence(rule, &task, Verdict::G3AdverseUpstreamCause, &axes, model, evidence)?,
     };
     Ok(Substantive { decided, causal: Some(causal), facts: facts.into_iter().map(|f| (f.key, f.value)).collect(), ttf_secs })
 }
 
 /// 계측 편차 · 동결 판정 (P1 · P6). 규칙이 정한 절차 판정에 모델 의견만 붙입니다.
+#[allow(clippy::too_many_arguments)]
 pub fn evaluate_instrument(
     db: &Lattice,
     tag: &str,
@@ -193,6 +239,22 @@ pub fn evaluate_instrument(
     field: Option<&FieldCheck>,
     finding: Option<&DriftFinding>,
     model: Option<&dyn DecisionModel>,
+) -> Result<Substantive> {
+    evaluate_instrument_with_evidence(db, tag, rule, signal, vote, field, finding, model, None)
+}
+
+/// 비전 · 음향/진동 멀티모달 근거를 함께 반영하는 계측 편차 · 동결 판정.
+#[allow(clippy::too_many_arguments)]
+pub fn evaluate_instrument_with_evidence(
+    db: &Lattice,
+    tag: &str,
+    rule: Verdict,
+    signal: &SignalReport,
+    vote: Option<&VoteResult>,
+    field: Option<&FieldCheck>,
+    finding: Option<&DriftFinding>,
+    model: Option<&dyn DecisionModel>,
+    evidence: Option<&MultimodalEvidence>,
 ) -> Result<Substantive> {
     let sensor = db.sensor(tag);
     let mut facts = vec![
@@ -213,13 +275,26 @@ pub fn evaluate_instrument(
         facts.push(Fact::new("채널 판정", format!("채널 {channel} 단독 편차{}", if *field_confirmed { ", 현장 게이지가 나머지 채널과 일치" } else { ", 현장 확인 전" })));
     }
     facts.push(Fact::new("센서 건전성", sensor_health_text(db, signal, vote, field)));
+    if let Some(af) = acoustic_fact(evidence) {
+        facts.push(af);
+    }
     let task = DecisionTask { title: "계측 이상과 실제 공정 변화 판정".into(), facts: facts.clone(), options: vec![rule, Verdict::G3ViolationHighRisk] };
-    let decided = decide(rule, &task, model)?;
+    let decided = decide_with_evidence(rule, &task, model, evidence)?;
     Ok(Substantive { decided, causal: None, facts: facts.into_iter().map(|f| (f.key, f.value)).collect(), ttf_secs: None })
 }
 
 /// Red-line 변경 반영 판정 (P3). 원장 대조가 통과한 변경만 유리한 판정이 됩니다.
 pub fn evaluate_moc(db: &Lattice, check: &MocCheck, model: Option<&dyn DecisionModel>) -> Result<Substantive> {
+    evaluate_moc_with_evidence(db, check, model, None)
+}
+
+/// 비전 · 음향/진동 멀티모달 근거를 함께 반영하는 Red-line 변경 판정.
+pub fn evaluate_moc_with_evidence(
+    db: &Lattice,
+    check: &MocCheck,
+    model: Option<&dyn DecisionModel>,
+    evidence: Option<&MultimodalEvidence>,
+) -> Result<Substantive> {
     let rule = check.outcome.verdict();
     let mut facts = vec![Fact::new("적용 규칙", "Red-line 의 변경번호 · 설비 · 새 한계가 승인 원장과 같고, 서명자에게 관할 권한이 있고, 설계 한계 안이어야 반영")];
     if let Some(m) = &check.ledger {
@@ -231,7 +306,7 @@ pub fn evaluate_moc(db: &Lattice, check: &MocCheck, model: Option<&dyn DecisionM
         facts.push(Fact::new(format!("대조: {}", row.item), if row.agree { "일치" } else { "불일치" }));
     }
     let task = DecisionTask { title: "Red-line 변경 반영 심사".into(), facts: facts.clone(), options: vec![Verdict::G2MocVerified, Verdict::G2RejectContradictionLock] };
-    let decided = judge_by_criteria(rule, &task, (Verdict::G2MocVerified, Verdict::G2RejectContradictionLock), &MOC_CRITERIA, model)?;
+    let decided = judge_by_criteria_with_evidence(rule, &task, (Verdict::G2MocVerified, Verdict::G2RejectContradictionLock), &MOC_CRITERIA, model, evidence)?;
     Ok(Substantive { decided, causal: None, facts: facts.into_iter().map(|f| (f.key, f.value)).collect(), ttf_secs: None })
 }
 

@@ -11,13 +11,13 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
-use crate::decision::{DecisionModel, DecisionTask, Fact};
+use crate::decision::{DecisionModel, DecisionTask, Fact, MultimodalEvidence};
 use crate::lattice::{InterlockCheck, Lattice};
 use crate::plant::fmt_value;
 use crate::state_machine::analysis::Analysis;
 use crate::state_machine::gate1_formal::SignalState;
 use crate::state_machine::gate2_consistency::MocOutcome;
-use crate::verdict::{judge_by_criteria, Decided, Verdict};
+use crate::verdict::{judge_by_criteria_with_evidence, Decided, Verdict};
 
 /// 복합 · 다중 이슈를 자동 대응하기 전에 따로 묻는 네 기준 (기획 Part 8-6 `PLANT_MULTI_CRITERIA`)
 pub const PLANT_MULTI_CRITERIA: [&str; 4] = [
@@ -125,12 +125,29 @@ pub fn review_title(db: &Lattice) -> String {
 
 /// 네 기준을 하나씩 따로 묻고 최솟값을 확신도로 씁니다 (Part 8-6, 방식 C).
 pub fn judge(title: &str, facts: &[Fact], model: Option<&dyn DecisionModel>) -> anyhow::Result<Decided> {
+    judge_with_evidence(title, facts, model, None)
+}
+
+/// 비전 · 음향/진동 멀티모달 근거를 함께 평가해 네 기준 최솟값을 확신도로 씁니다.
+pub fn judge_with_evidence(
+    title: &str,
+    facts: &[Fact],
+    model: Option<&dyn DecisionModel>,
+    evidence: Option<&MultimodalEvidence>,
+) -> anyhow::Result<Decided> {
     let task = DecisionTask {
         title: title.to_string(),
         facts: facts.to_vec(),
         options: vec![Verdict::G3EligibleAutoBypassMitigation, Verdict::G3AdverseUpstreamCause, Verdict::G3ViolationHighRisk],
     };
-    judge_by_criteria(Verdict::G3EligibleAutoBypassMitigation, &task, (Verdict::G3EligibleAutoBypassMitigation, Verdict::G3AdverseUpstreamCause), &PLANT_MULTI_CRITERIA, model)
+    judge_by_criteria_with_evidence(
+        Verdict::G3EligibleAutoBypassMitigation,
+        &task,
+        (Verdict::G3EligibleAutoBypassMitigation, Verdict::G3AdverseUpstreamCause),
+        &PLANT_MULTI_CRITERIA,
+        model,
+        evidence,
+    )
 }
 
 #[cfg(test)]

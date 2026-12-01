@@ -132,6 +132,10 @@ export function KioskView() {
   const [receipt, setReceipt] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [hold, setHold] = useState(false);
+  const [audioRegime, setAudioRegime] = useState<string | null>(null);
+  const [audioSamples, setAudioSamples] = useState<number[] | null>(null);
+  const [audioSampleRate, setAudioSampleRate] = useState<number>(16000);
+  const [recordingAudio, setRecordingAudio] = useState(false);
   const receiptRef = useRef<string | null>(null);
 
   // 구역 이름 · 용어는 백엔드 글이라 받을 때의 화면 언어로 옵니다 (번역은 invoke 감싸기). 언어가 바뀌면 다시 받습니다.
@@ -208,6 +212,56 @@ export function KioskView() {
     setScanSize(null);
     setBoxes({});
     setRaw({});
+    setAudioRegime(null);
+    setAudioSamples(null);
+    setRecordingAudio(false);
+  }
+
+  async function captureAcousticClip() {
+    if (recordingAudio) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setAudioSamples(null);
+      setAudioRegime("valve_cavitation");
+      return;
+    }
+    setRecordingAudio(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const ctx = new AudioContext();
+      const src = ctx.createMediaStreamSource(stream);
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      const chunks: number[] = [];
+      const targetLen = Math.min(ctx.sampleRate, 48000);
+      await new Promise<void>((resolve) => {
+        const stop = () => {
+          proc.disconnect();
+          src.disconnect();
+          stream.getTracks().forEach((tr) => tr.stop());
+          void ctx.close();
+          resolve();
+        };
+        proc.onaudioprocess = (ev) => {
+          const ch = ev.inputBuffer.getChannelData(0);
+          for (let i = 0; i < ch.length && chunks.length < targetLen; i += 1) {
+            chunks.push(ch[i]);
+          }
+          if (chunks.length >= targetLen) stop();
+        };
+        src.connect(proc);
+        proc.connect(ctx.destination);
+        window.setTimeout(stop, 1000);
+      });
+      if (chunks.length > 0) {
+        setAudioSamples(chunks);
+        setAudioSampleRate(ctx.sampleRate);
+        setAudioRegime(null);
+      }
+    } catch {
+      setAudioSamples(null);
+      setAudioRegime("valve_cavitation");
+    } finally {
+      setRecordingAudio(false);
+    }
   }
 
   async function scan() {
@@ -263,6 +317,9 @@ export function KioskView() {
           excuse: chosenExcuse,
           excuse_text: excuseText,
           edited,
+          audio_samples: audioSamples,
+          audio_sample_rate: audioSamples ? audioSampleRate : null,
+          audio_regime: audioSamples ? null : audioRegime,
         },
       });
       switch (reply.state) {
@@ -516,6 +573,53 @@ export function KioskView() {
               <SignaturePad key={padKey} onChange={setSig} />
             </div>
           )}
+          <div className="field-card">
+            <span className="field-label">
+              {t("현장 설비 음향 · 진동 파형 (선택)", "Field acoustic · vibration probe (optional)")}
+              {(audioSamples || audioRegime) && (
+                <em className="from-scan">
+                  {audioSamples ? t("녹음 첨부됨 (1.0s)", "Recorded clip attached (1.0s)") : t("프로브 파형 첨부됨 (0.5s)", "Probe clip attached (0.5s)")}
+                </em>
+              )}
+            </span>
+            <div className="chips">
+              <button type="button" className="chip" disabled={busy || recordingAudio} onClick={captureAcousticClip}>
+                {recordingAudio ? t("녹음 중…", "Recording…") : t("🎙 현장 음향 1초 녹음", "🎙 Record 1s field clip")}
+              </button>
+              {([
+                ["valve_cavitation", t("밸브 캐비테이션 프로브", "Valve cavitation probe")],
+                ["bearing_rub_ultrasound", t("베어링 초음파 프로브", "Bearing ultrasound probe")],
+                ["coolant_micro_leak", t("냉각수 누설 프로브", "Coolant leak probe")],
+                ["normal", t("정상 기준음", "Normal baseline")],
+              ] as [string, string][]).map(([code, label]) => (
+                <button
+                  key={code}
+                  type="button"
+                  className={!audioSamples && audioRegime === code ? "chip active" : "chip"}
+                  disabled={busy}
+                  onClick={() => {
+                    setAudioSamples(null);
+                    setAudioRegime((prev) => (prev === code ? null : code));
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+              {(audioSamples || audioRegime) && (
+                <button
+                  type="button"
+                  className="chip"
+                  disabled={busy}
+                  onClick={() => {
+                    setAudioSamples(null);
+                    setAudioRegime(null);
+                  }}
+                >
+                  {t("첨부 해제", "Clear clip")}
+                </button>
+              )}
+            </div>
+          </div>
           {signFails >= 2 && <p className="muted">{t(`장갑 착용 등으로 서명이 어려우면 무전으로 ${terms.control_room}에 사번 확인을 요청하세요.`, `If gloves make signing hard, radio the ${terms.control_room} to confirm your employee ID.`)}</p>}
           {error && <p className="error">{error}</p>}
           <div className="actions">

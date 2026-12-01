@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "note": "Multimodal acoustic/ultrasound/scalogram counterfactual scenarios across all 7 Blueprint industrial domains + Round 2 stress decoys.",
+  "sample_rate_hz": 96000,
+  "duration_ms": 500,
+  "scenarios": [
+    {
+      "id": "P2-CF",
+      "domain": "power_plant",
+      "base_scenario": "P2",
+      "title": "보일러 과열 vs 상류 급수밸브 캐비테이션 초음파 대조",
+      "positive": {
+        "regime": "valve_cavitation",
+        "expected_verdict": "G3_ADVERSE_UPSTREAM_CAUSE",
+        "expected_option_verdict": "G3_ADVERSE_UPSTREAM_CAUSE",
+        "min_ultrasound_ratio": 0.45,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      },
+      "counterfactual": {
+        "regime": "normal",
+        "expected_option_verdict": "G3_ELIGIBLE_NORMAL",
+        "max_ultrasound_ratio": 0.15,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      }
+    },
+    {
+      "id": "D2-CF",
+      "domain": "aidc",
+      "base_scenario": "D2",
+      "title": "GPU Pod 과열 vs 상류 CDU 유량조절밸브 캐비테이션 대조",
+      "positive": {
+        "regime": "valve_cavitation",
+        "expected_verdict": "G3_ADVERSE_UPSTREAM_CAUSE",
+        "expected_option_verdict": "G3_ADVERSE_UPSTREAM_CAUSE",
+        "min_ultrasound_ratio": 0.45,
+        "noise_snr_db": 10.0,
+        "freq_drift_pct": 5.0
+      },
+      "counterfactual": {
+        "regime": "sensor_drift_calm",
+        "expected_option_verdict": "G3_ELIGIBLE_NORMAL",
+        "max_ultrasound_ratio": 0.15,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      }
+    },
+    {
+      "id": "P5-CF",
+      "domain": "power_plant",
+      "base_scenario": "P5",
+      "title": "과열기 EMI 순간 잡음 vs 실제 밸브 캐비테이션 (Round 2 저SNR·주파수 드리프트)",
+      "positive": {
+        "regime": "normal",
+        "expected_verdict": "G3_ELIGIBLE_NORMAL",
+        "expected_option_verdict": "G3_ELIGIBLE_NORMAL",
+        "max_ultrasound_ratio": 0.15,
+        "noise_snr_db": 15.0,
+        "freq_drift_pct": 0.0
+      },
+      "counterfactual": {
+        "regime": "valve_cavitation",
+        "expected_option_verdict": "G3_ADVERSE_UPSTREAM_CAUSE",
+        "min_ultrasound_ratio": 0.40,
+        "noise_snr_db": 6.0,
+        "freq_drift_pct": 12.0
+      }
+    },
+    {
+      "id": "D5-CF",
+      "domain": "aidc",
+      "base_scenario": "D5",
+      "title": "GPU 정션 EMI 스파이크 vs CDU 미세 냉각수 누설 초음파 대조",
+      "positive": {
+        "regime": "normal",
+        "expected_verdict": "G3_ELIGIBLE_NORMAL",
+        "expected_option_verdict": "G3_ELIGIBLE_NORMAL",
+        "max_ultrasound_ratio": 0.15,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      },
+      "counterfactual": {
+        "regime": "coolant_micro_leak",
+        "expected_option_verdict": "G3_VIOLATION_HIGH_RISK",
+        "min_ultrasound_ratio": 0.40,
+        "noise_snr_db": 4.0,
+        "freq_drift_pct": -10.0
+      }
+    },
+    {
+      "id": "P1-CF",
+      "domain": "power_plant",
+      "base_scenario": "P1",
+      "title": "전송기 영점 드리프트(정온 유동음) vs 실제 증기 미세 누설 대조",
+      "positive": {
+        "regime": "sensor_drift_calm",
+        "expected_verdict": "G2_SENSOR_DRIFT_ISOLATED",
+        "expected_option_verdict": "G2_SENSOR_DRIFT_ISOLATED",
+        "max_ultrasound_ratio": 0.15,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      },
+      "counterfactual": {
+        "regime": "coolant_micro_leak",
+        "expected_option_verdict": "G3_VIOLATION_HIGH_RISK",
+        "min_ultrasound_ratio": 0.45,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      }
+    },
+    {
+      "id": "P4-CF",
+      "domain": "power_plant",
+      "base_scenario": "P4",
+      "title": "고압터빈 베어링 마찰 초음파(고위험) vs 계측기 드리프트 대조",
+      "positive": {
+        "regime": "bearing_rub_ultrasound",
+        "expected_verdict": "G3_VIOLATION_HIGH_RISK",
+        "expected_option_verdict": "G3_VIOLATION_HIGH_RISK",
+        "min_ultrasound_ratio": 0.40,
+        "noise_snr_db": 8.0,
+        "freq_drift_pct": 15.0
+      },
+      "counterfactual": {
+        "regime": "sensor_drift_calm",
+        "expected_option_verdict": "G2_SENSOR_DRIFT_ISOLATED",
+        "max_ultrasound_ratio": 0.15,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      }
+    },
+    {
+      "id": "B-CF",
+      "domain": "building_mep",
+      "base_scenario": "B2",
+      "title": "AHU 냉수밸브 캐비테이션 초음파 vs 정상 공조 운전음",
+      "positive": {
+        "regime": "valve_cavitation",
+        "expected_verdict": "G3_ADVERSE_UPSTREAM_CAUSE",
+        "expected_option_verdict": "G3_ADVERSE_UPSTREAM_CAUSE",
+        "min_ultrasound_ratio": 0.45,
+        "noise_snr_db": 12.0,
+        "freq_drift_pct": 0.0
+      },
+      "counterfactual": {
+        "regime": "normal",
+        "expected_option_verdict": "G3_ELIGIBLE_NORMAL",
+        "max_ultrasound_ratio": 0.15,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      }
+    },
+    {
+      "id": "E-CF",
+      "domain": "electrical",
+      "base_scenario": "E4",
+      "title": "MCC 차단기 부분방전·베어링 초음파 vs 정상 60Hz/120Hz 전자음",
+      "positive": {
+        "regime": "bearing_rub_ultrasound",
+        "expected_verdict": "G3_VIOLATION_HIGH_RISK",
+        "expected_option_verdict": "G3_VIOLATION_HIGH_RISK",
+        "min_ultrasound_ratio": 0.45,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      },
+      "counterfactual": {
+        "regime": "normal",
+        "expected_option_verdict": "G3_ELIGIBLE_NORMAL",
+        "max_ultrasound_ratio": 0.15,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      }
+    },
+    {
+      "id": "F-CF",
+      "domain": "fire_safety",
+      "base_scenario": "F2",
+      "title": "소화펌프 토출 배관 미세 누설음 vs 정상 대기 상태",
+      "positive": {
+        "regime": "coolant_micro_leak",
+        "expected_verdict": "G3_ADVERSE_UPSTREAM_CAUSE",
+        "expected_option_verdict": "G3_VIOLATION_HIGH_RISK",
+        "min_ultrasound_ratio": 0.45,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      },
+      "counterfactual": {
+        "regime": "normal",
+        "expected_option_verdict": "G3_ELIGIBLE_NORMAL",
+        "max_ultrasound_ratio": 0.15,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      }
+    },
+    {
+      "id": "S-CF",
+      "domain": "semiconductor_fab",
+      "base_scenario": "S2",
+      "title": "PCW 냉동기 밸브 캐비테이션 (SNR 0dB·-15% 주파수 이동 스트레스) vs 정상",
+      "positive": {
+        "regime": "valve_cavitation",
+        "expected_verdict": "G3_ADVERSE_UPSTREAM_CAUSE",
+        "expected_option_verdict": "G3_ADVERSE_UPSTREAM_CAUSE",
+        "min_ultrasound_ratio": 0.30,
+        "noise_snr_db": 0.0,
+        "freq_drift_pct": -15.0
+      },
+      "counterfactual": {
+        "regime": "normal",
+        "expected_option_verdict": "G3_ELIGIBLE_NORMAL",
+        "max_ultrasound_ratio": 0.15,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      }
+    },
+    {
+      "id": "W-CF",
+      "domain": "water_plant",
+      "base_scenario": "W2",
+      "title": "막여과 RO 공급밸브 캐비테이션 (SNR 12dB·+10% 드리프트) vs 정상 투과 운전",
+      "positive": {
+        "regime": "valve_cavitation",
+        "expected_verdict": "G3_ADVERSE_UPSTREAM_CAUSE",
+        "expected_option_verdict": "G3_ADVERSE_UPSTREAM_CAUSE",
+        "min_ultrasound_ratio": 0.40,
+        "noise_snr_db": 12.0,
+        "freq_drift_pct": 10.0
+      },
+      "counterfactual": {
+        "regime": "normal",
+        "expected_option_verdict": "G3_ELIGIBLE_NORMAL",
+        "max_ultrasound_ratio": 0.15,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      }
+    },
+    {
+      "id": "ROUND2-DEC-1",
+      "domain": "power_plant",
+      "base_scenario": "P5",
+      "title": "Round 2 경계 미끼: 저주파 기저 회전음 + 배경 백색잡음만 있는 정상 계통",
+      "positive": {
+        "regime": "normal",
+        "expected_verdict": "G3_ELIGIBLE_NORMAL",
+        "expected_option_verdict": "G3_ELIGIBLE_NORMAL",
+        "max_ultrasound_ratio": 0.25,
+        "noise_snr_db": 12.0,
+        "freq_drift_pct": 8.0
+      },
+      "counterfactual": {
+        "regime": "coolant_micro_leak",
+        "expected_option_verdict": "G3_VIOLATION_HIGH_RISK",
+        "min_ultrasound_ratio": 0.45,
+        "noise_snr_db": null,
+        "freq_drift_pct": 0.0
+      }
+    }
+  ]
+}

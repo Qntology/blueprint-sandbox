@@ -93,6 +93,10 @@ pub fn first_trigger(sensor: &SensorRow, series: &Series, from_ms: i64, until_ms
     None
 }
 
+fn is_false(v: &bool) -> bool {
+    !*v
+}
+
 /// SDS 스냅샷 패킷 (기획안 `SdsSnapshot`)
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SdsSnapshot {
@@ -105,6 +109,18 @@ pub struct SdsSnapshot {
     /// 최소 확신도. 모델이 없거나 어느 축이 반대로 기울면 None
     pub min_confidence: Option<f32>,
     pub center_ms: i64,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub multimodal_used: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vision_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_summary: Option<crate::ai::fisher_stem::SubbandEnergySummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anomaly_score: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spectral_residual: Option<f32>,
 }
 
 /// 변곡점 `center_ms` 앞뒤 30초를 ×1000 정수로 동결합니다. 시계열 밖의 시각은 빠집니다.
@@ -145,6 +161,37 @@ pub fn seal(snapshot: &SdsSnapshot, frozen: &BTreeMap<String, Vec<i64>>, decisio
         h.update([0]);
     }
     h.update(response_latency_ms.unwrap_or(-1).to_le_bytes());
+    let has_mm = snapshot.multimodal_used
+        || snapshot.audio_sha256.is_some()
+        || snapshot.vision_sha256.is_some()
+        || snapshot.audio_summary.is_some()
+        || snapshot.anomaly_score.is_some()
+        || snapshot.spectral_residual.is_some();
+    if has_mm {
+        h.update(b"MM1\0");
+        h.update([u8::from(snapshot.multimodal_used)]);
+        if let Some(s) = &snapshot.audio_sha256 {
+            h.update(s.as_bytes());
+        }
+        h.update([0]);
+        if let Some(s) = &snapshot.vision_sha256 {
+            h.update(s.as_bytes());
+        }
+        h.update([0]);
+        if let Some(v) = snapshot.anomaly_score {
+            h.update(((v as f64) * 1e6).round().to_le_bytes());
+        }
+        h.update([0]);
+        if let Some(v) = snapshot.spectral_residual {
+            h.update(((v as f64) * 1e6).round().to_le_bytes());
+        }
+        h.update([0]);
+        if let Some(summary) = &snapshot.audio_summary {
+            h.update(summary.sample_rate.to_le_bytes());
+            h.update(((summary.ultrasound_ratio as f64) * 1e6).round().to_le_bytes());
+            h.update(((summary.peak_freq_hz as f64) * 1e3).round().to_le_bytes());
+        }
+    }
     hex::encode(h.finalize())
 }
 
@@ -239,6 +286,12 @@ mod tests {
             decomposed_confidences: vec![("시간 선후".into(), 0.988)],
             min_confidence: Some(0.988),
             center_ms: 0,
+            multimodal_used: false,
+            audio_sha256: None,
+            vision_sha256: None,
+            audio_summary: None,
+            anomaly_score: None,
+            spectral_residual: None,
         };
         let frozen = freeze(&t, &["A", "없음"], 0);
         assert_eq!(frozen["A"].len(), 61);
@@ -249,5 +302,14 @@ mod tests {
         tampered.get_mut("A").unwrap()[30] += 1;
         assert_ne!(a, seal(&snap, &tampered, &["확정".into()], Some(222_000)));
         assert_ne!(a, seal(&snap, &frozen, &["확정".into()], Some(1)));
+
+        let mut mm_snap = snap.clone();
+        mm_snap.multimodal_used = true;
+        mm_snap.audio_sha256 = Some("abc123".into());
+        mm_snap.anomaly_score = Some(0.875);
+        let mm_seal = seal(&mm_snap, &frozen, &["확정".into()], Some(222_000));
+        assert_ne!(a, mm_seal);
+        mm_snap.audio_sha256 = Some("abc124".into());
+        assert_ne!(mm_seal, seal(&mm_snap, &frozen, &["확정".into()], Some(222_000)));
     }
 }

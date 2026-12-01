@@ -50,6 +50,8 @@ pub struct FieldForm {
     pub content_hash: Option<String>,
     /// 현장 단말에서 고친 항목
     pub edited: Vec<String>,
+    /// 현장 단말에서 채취한 설비 음향 · 진동 · 열화상 근거 (선택)
+    pub multimodal: Option<crate::decision::MultimodalEvidence>,
 }
 
 #[derive(Debug, Error)]
@@ -128,6 +130,27 @@ fn report_of(db: &Lattice, form: &FieldForm, kind: FieldKind, now: DateTime<Utc>
     r.uncertain.extend(form.edited.iter().map(|e| format!("현장 단말에서 고친 값 확인: {e}")));
     r.timings = form.timings;
     r.content_hash = form.content_hash.clone();
+    r.multimodal = form.multimodal.clone().map(|mut mm| {
+        if mm.audio_summary.is_none() {
+            if let Some(samples) = mm.audio_samples.as_deref().filter(|s| !s.is_empty()) {
+                let sr = mm.audio_sample_rate.max(16_000);
+                if let Ok(spec) = crate::ai::fisher_stem::waveform_to_log_spec(samples, sr) {
+                    mm.audio_summary = Some(spec.summary);
+                }
+            }
+        }
+        if mm.audio_sha256.is_none() {
+            if let Some(samples) = mm.audio_samples.as_deref().filter(|s| !s.is_empty()) {
+                mm.audio_sha256 = Some(crate::ai::fisher_stem::sha256_hex_f32(samples));
+            }
+        }
+        if mm.vision_sha256.is_none() {
+            if let Some(rgb) = mm.image_rgb.as_deref().filter(|b| !b.is_empty()) {
+                mm.vision_sha256 = Some(crate::ai::fisher_stem::sha256_hex_bytes(rgb));
+            }
+        }
+        mm
+    });
     Ok(r)
 }
 
@@ -147,7 +170,7 @@ pub fn submit(engine: &mut Engine, db: &Lattice, form: &FieldForm, live: Option<
 pub fn submit_staged(access: &impl EngineAccess, db: &Lattice, form: &FieldForm, live: Option<&Telemetry>, now: DateTime<Utc>) -> Result<FieldReceipt, FieldError> {
     let kind = form.kind.unwrap_or(FieldKind::GaugeCard);
     let report = report_of(db, form, kind, now)?;
-    let fresh = |id: &str, report: FieldReport| Incident { id: id.to_string(), source: IncidentSource::Field, alarm: None, telemetry: live.cloned().unwrap_or_default(), reports: vec![report], received_at: now, scenario: None };
+    let fresh = |id: &str, report: FieldReport| Incident { id: id.to_string(), source: IncidentSource::Field, alarm: None, telemetry: live.cloned().unwrap_or_default(), reports: vec![report], received_at: now, scenario: None, multimodal: None };
     let (receipt_no, outcome) = if kind == FieldKind::Redline {
         staged::open(access, db, "FLD", now, false, |id| fresh(id, report))?
     } else {

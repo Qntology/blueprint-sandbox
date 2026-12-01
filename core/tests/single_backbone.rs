@@ -68,17 +68,20 @@ fn no_file_names_a_second_qwen_backbone() {
 #[test]
 fn the_model_registry_holds_one_language_backbone() {
     let names: Vec<&str> = blueprint_models::CATALOG.iter().map(|e| e.name).collect();
-    assert_eq!(names, vec!["zoro", "GravityOCR-KO", "embed", "stanza"]);
+    assert_eq!(names, vec!["zoro", "GravityOCR-KO", "GravityOCR", "embed", "stanza"]);
     for e in blueprint_models::CATALOG.iter() {
         let repo = e.repo.unwrap_or("").to_lowercase();
         assert!(!repo.contains("qwen"), "{}: {repo}", e.name);
         assert!(!e.label.to_lowercase().contains("2b"), "{}: {}", e.name, e.label);
     }
-    // Zoro-1 과 GravityOCR-KO 는 공식 원본(bf16/)을 내려받은 뒤 로컬 스트리밍 양자화로 변환합니다.
+    // Zoro-1 과 GravityOCR-KO(·선택 GravityOCR) 는 공식 원본(bf16/)을 내려받은 뒤 로컬 스트리밍 양자화로 변환합니다.
     let zoro = blueprint_models::entry("zoro").expect("zoro");
     assert!(zoro.files.iter().any(|f| f.name.starts_with("bf16/")));
     let gocr = blueprint_models::entry("GravityOCR-KO").expect("GravityOCR-KO");
     assert!(gocr.files.iter().any(|f| f.name.starts_with("bf16/")));
+    let gocr_base = blueprint_models::entry("GravityOCR").expect("GravityOCR");
+    assert!(!gocr_base.required);
+    assert!(gocr_base.files.iter().any(|f| f.name.starts_with("bf16/")));
     // 엔진이 아는 모델 종류
     for arch in ["zoro", "GravityOCR-KO", "gocr"] {
         assert!(ModelId::from_architecture(arch).is_ok());
