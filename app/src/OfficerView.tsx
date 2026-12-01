@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlarmQueue } from "./AlarmQueue";
 import { chooseLang, useLang, useLanguageSync, useT, type Lang } from "./i18n";
+import { ALL_LANGS } from "./i18n/lang";
 import { invoke, listen } from "./ipc";
 import { CctvZoom } from "./cctv/CctvZoom";
 import { CommandBar, contextual, SearchDropup, searchMarks, searchSummary, type SearchResult, type SearchRun } from "./cctv/CommandBar";
@@ -75,7 +76,7 @@ export function OfficerView() {
   const stage = useElementSize(stageRef);
   const lang = useLang();
   const say = useT();
-  const terms = plant?.terms ?? domain?.terms ?? (lang === "en" ? PLANT_TERMS_EN : PLANT_TERMS);
+  const terms = plant?.terms ?? domain?.terms ?? (lang === "ko" ? PLANT_TERMS : PLANT_TERMS_EN);
   // 창 제목도 화면 언어를 따릅니다 (용어는 백엔드 원장의 것을 번역 표가 바꿈)
   useLanguageSync(useCallback(() => `blueprint ${terms.console_title} (${terms.control_room})`, [terms]));
 
@@ -493,9 +494,9 @@ export function OfficerView() {
             <div className="lang-row" role="group" aria-label="언어 · Language">
               <span>{say("화면 언어", "Display language")} · Language</span>
               <div className="domain-switch ov-pill">
-                {(["ko", "en"] as Lang[]).map((l) => (
-                  <button key={l} className={lang === l ? "seg active" : "seg"} data-lang={l} onClick={() => void chooseLang(l).catch((e) => setError(String(e)))}>
-                    {l === "ko" ? "🇰🇷 한국어" : "🇺🇸 English"}
+                {ALL_LANGS.map((l) => (
+                  <button key={l.code} className={lang === l.code ? "seg active" : "seg"} data-lang={l.code} onClick={() => void chooseLang(l.code).catch((e) => setError(String(e)))}>
+                    {l.flag} {l.label}
                   </button>
                 ))}
               </div>

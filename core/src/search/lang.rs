@@ -13,8 +13,8 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-/// 판정할 수 있는 언어 (Stanza 변환본 12개와 같음)
-pub const LANGS: [&str; 12] = ["ko", "en", "de", "fr", "es", "it", "pt", "nl", "cs", "ar", "ja", "zh-hans"];
+/// 판정할 수 있는 언어 (러시아어 ru 포함 13개)
+pub const LANGS: [&str; 13] = ["ko", "en", "de", "fr", "es", "it", "pt", "nl", "cs", "ar", "ru", "ja", "zh-hans"];
 /// 라틴 문자 언어
 pub const LATIN: [&str; 8] = ["en", "de", "fr", "es", "it", "pt", "nl", "cs"];
 
@@ -34,6 +34,7 @@ pub enum Script {
     Kana,
     Han,
     Arabic,
+    Cyrillic,
     Latin,
     Digit,
     Other,
@@ -46,6 +47,7 @@ impl Script {
             0x3040..=0x30FF | 0x31F0..=0x31FF | 0xFF66..=0xFF9F => Script::Kana,
             0x4E00..=0x9FFF | 0x3400..=0x4DBF | 0xF900..=0xFAFF | 0x3005 => Script::Han,
             0x0600..=0x06FF | 0x0750..=0x077F | 0xFB50..=0xFDFF | 0xFE70..=0xFEFF => Script::Arabic,
+            0x0400..=0x052F | 0x2DE0..=0x2DFF | 0xA640..=0xA69F => Script::Cyrillic,
             _ if c.is_ascii_digit() => Script::Digit,
             _ if c.is_alphabetic() && (c.is_ascii() || (0x00C0..=0x024F).contains(&(c as u32))) => Script::Latin,
             _ if c.is_alphabetic() => Script::Other,
@@ -130,11 +132,11 @@ pub fn strip_quoted(query: &str) -> String {
 /// 간체에만 쓰는 한자 (일본어 신자체와 모양이 다른 것만). 가나가 섞여도 이 글자가 둘 이상이면 중국어 문장입니다.
 const SIMPLIFIED_ONLY: &str = "单发运购订货车录页选结进领优费详记关实东们这么吗呢给让说话时间门问题对应开买卖务产业场报价钱银账码张网认证书动华汇过还达递邮输转统计设备线级类样历现为处见观视规则质从项阳伞阀热压电变组层显块图纸异闸风轮轴传仪测";
 
-/// 라틴 · 아랍 문장 속 한중일 이름 어절을 뺍니다 (문장 낱말이 셋 이상이고 한중일 어절의 두 배 이상일 때만)
+/// 라틴 · 아랍 · 키릴 문장 속 한중일 이름 어절을 뺍니다 (문장 낱말이 셋 이상이고 한중일 어절의 두 배 이상일 때만)
 fn drop_cjk_names(text: &str) -> String {
     let tokens: Vec<&str> = text.split_whitespace().collect();
     let has_cjk = |t: &str| t.chars().filter_map(Script::of).any(Script::cjk);
-    let (mut latin, mut arabic, mut cjk) = (0usize, 0usize, 0usize);
+    let (mut latin, mut arabic, mut cyrillic, mut cjk) = (0usize, 0usize, 0usize, 0usize);
     for t in &tokens {
         let scripts: Vec<Script> = t.chars().filter_map(Script::of).collect();
         if scripts.iter().any(|s| s.cjk()) {
@@ -148,9 +150,11 @@ fn drop_cjk_names(text: &str) -> String {
             }
         } else if !scripts.is_empty() && scripts.iter().all(|s| *s == Script::Arabic) {
             arabic += 1;
+        } else if !scripts.is_empty() && scripts.iter().all(|s| *s == Script::Cyrillic) {
+            cyrillic += 1;
         }
     }
-    let words = latin.max(arabic);
+    let words = latin.max(arabic).max(cyrillic);
     if cjk > 0 && words >= 3 && words >= 2 * cjk {
         tokens.into_iter().filter(|t| !has_cjk(t)).collect::<Vec<_>>().join(" ")
     } else {
@@ -184,6 +188,8 @@ pub fn fold(s: &str) -> String {
             'أ' | 'إ' | 'آ' | 'ٱ' => out.push('ا'),
             'ى' => out.push('ي'),
             '\u{064B}'..='\u{0652}' | '\u{0640}' => {}
+            // 키릴 문자: ё → е
+            'ё' => out.push('е'),
             // 전각 영숫자 (ＡＢＣ１２３) → 반각
             '\u{FF10}'..='\u{FF19}' | '\u{FF21}'..='\u{FF3A}' | '\u{FF41}'..='\u{FF5A}' => {
                 out.push(char::from_u32(c as u32 - 0xFEE0).unwrap_or(c));
@@ -319,10 +325,10 @@ pub struct Detected {
     pub also: Vec<&'static str>,
 }
 
-/// 질의 언어를 정합니다 (12개 언어 밖이면 영어)
+/// 질의 언어를 정합니다 (13개 언어 밖이면 영어)
 pub fn detect(query: &str) -> Detected {
     let text = drop_cjk_names(&strip_quoted(&normalize_query(query)));
-    let (mut hangul, mut kana, mut han, mut arabic, mut latin, mut other) = (0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
+    let (mut hangul, mut kana, mut han, mut arabic, mut cyrillic, mut latin, mut other) = (0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
     // 어절 끝(조사 · 어미 자리)의 문자 체계: 한글이 한자 · 가나 이름 뒤에 붙는 한국어 문장 (株式会社ひなた工房에서)
     let (mut hangul_tail, mut kanji_tail) = (0usize, 0usize);
     for word in text.split_whitespace() {
@@ -341,6 +347,7 @@ pub fn detect(query: &str) -> Detected {
                 Some(Script::Kana) => kana += 1,
                 Some(Script::Han) => han += 1,
                 Some(Script::Arabic) => arabic += 1,
+                Some(Script::Cyrillic) => cyrillic += 1,
                 Some(Script::Latin) if !id_like => latin += 1,
                 Some(Script::Other) => other += 1,
                 _ => {}
@@ -369,6 +376,9 @@ pub fn detect(query: &str) -> Detected {
     }
     if arabic > 0 && arabic >= latin {
         return one("ar", "문자 체계");
+    }
+    if cyrillic > 0 && cyrillic >= latin {
+        return one("ru", "문자 체계");
     }
     if hangul > 0 {
         return one("ko", "문자 체계");
@@ -423,6 +433,7 @@ mod tests {
         assert_eq!(detect("103号棟2階のバルブ").lang, "ja");
         assert_eq!(detect("103号楼2层的阀门").lang, "zh-hans");
         assert_eq!(detect("الصمامات في المبنى 103").lang, "ar");
+        assert_eq!(detect("Давление насоса в корпусе 103").lang, "ru");
         // 따옴표 안 이름은 문장 언어가 아님
         assert_eq!(detect("「Hauptspeisewasserpumpe A」の下流1ホップ").lang, "ja");
         assert_eq!(detect("1 hop downstream of '주급수펌프 A'").lang, "en");

@@ -1,0 +1,91 @@
+{
+  "exact": {
+    "관제 콘솔": "Leitstand-Konsole",
+    "주제어실": "Hauptwarte",
+    "화면 언어": "Anzeigesprache",
+    "사건 대기열": "Vorfallswarteschlange",
+    "확인 대기": "Ausstehend",
+    "결재 대기": "Freigabe ausstehend",
+    "현장 대기": "Vor-Ort-Prüfung",
+    "처리 완료": "Abgeschlossen",
+    "확정": "Bestätigen",
+    "조치확정": "Maßnahme freigeben",
+    "반려": "Ablehnen",
+    "재점검": "Nachprüfen",
+    "모델 관리": "Modellverwaltung",
+    "자동화 모드": "Automatikmodus",
+    "보조 모드": "Assistenzmodus",
+    "물리엔진": "Physik-Engine",
+    "시계열": "Zeitreihen",
+    "도면": "R&I-Fließbild",
+    "설비": "Anlage",
+    "센서": "Sensor",
+    "건축 · 공조 MEP": "Gebäudetechnik · HLK MEP",
+    "전기 배선 · 수변전": "Elektrotechnik · Schaltanlage",
+    "소방 · 방재 설비": "Brandschutz · Löschanlagen",
+    "1.2GW 화력발전소": "1,2-GW-Kraftwerk",
+    "100MW AI 데이터센터": "100-MW-KI-Rechenzentrum",
+    "반도체 팹 · 클린룸": "Halbleiter-Fab · Reinraum",
+    "정수 · 폐수 수처리": "Wasser- & Abwasserwerk",
+    "신호 정상": "Signal normal",
+    "계측값 고정 (전송기 동결)": "Messwert eingefroren",
+    "순간 잡음 걸러 냄": "Störimpuls gefiltert",
+    "서명 유효": "Signatur gültig",
+    "서명 다시 받음": "Erneute Signatur nötig",
+    "접수 번호": "Vorgangsnummer",
+    "안내": "Hinweis"
+  },
+  "spans": {
+    "비정상 운전절차서(AOP)": "Störfallbetriebsanweisung (AOP)",
+    "설비 표준운영절차서(SOP)": "Standardbetriebsanweisung (SOP)",
+    "소방 방재 비상대응절차서(FOP)": "Brandschutz-Notfallanweisung (FOP)"
+  },
+  "patterns": [
+    [
+      "(\\d+)동",
+      "Geb. $1"
+    ],
+    [
+      "(\\d+)호기",
+      "Block $1"
+    ],
+    [
+      "(\\d+)층",
+      "$1. OG"
+    ],
+    [
+      "(\\d+)홉",
+      "$1 Hop(s)"
+    ],
+    [
+      "([0-9]+(?:\\.[0-9]+)?)초",
+      "$1 s"
+    ]
+  ],
+  "phrases": {
+    "펌프": "Pumpe",
+    "밸브": "Ventil",
+    "열교환기": "Wärmetauscher",
+    "차단기": "Leistungsschalter",
+    "발전기": "Generator",
+    "제어반": "Schaltschrank",
+    "압력": "Druck",
+    "온도": "Temperatur",
+    "유량": "Durchfluss",
+    "수위": "Füllstand",
+    "전류": "Strom",
+    "농도": "Konzentration",
+    "바이패스": "Bypassventil",
+    "경보": "Alarm",
+    "트립": "Auslösung",
+    "셧다운": "Abschaltung",
+    "도면": "Zeichnung",
+    "점검": "Prüfung",
+    "확인": "Prüfung",
+    "정상": "normal",
+    "고장": "Störung",
+    "근본 원인": "Grundursache",
+    "현장": "Feld"
+  },
+  "names": {}
+}

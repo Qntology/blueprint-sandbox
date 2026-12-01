@@ -303,7 +303,7 @@ impl CachedEmbedder {
 
 /// 두 정규화 벡터의 코사인 (= 내적, SIMD 가속)
 pub fn cosine(a: &[f32], b: &[f32]) -> f32 {
-    blueprint_cpu_kernels::dot_f32_simd(a, b)
+    super::cpu_kernels::dot_f32_simd(a, b)
 }
 
 #[cfg(test)]

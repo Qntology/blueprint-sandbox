@@ -1,48 +1,94 @@
-//! candle 기반 AI 엔진. zoro-gravity 의 `core/src/ai` 를 그대로 가져왔습니다 (같은 모델 파일, 같은 가중치 상주 관리).
-//!
-//! - `accel`: 장치 선택(ROCm → Vulkan → CPU) 과 dtype 정책
-//! - `verify`: GPU 커널 자가 검증 (CPU 기준값과 비교해 틀리면 그 경로만 끔)
-//! - `jev_head`: Zoro-1 판단 헤드 (질의·키 투영, 0-Generation 포인터 판단)
-//! - `pointer`: 판단 질문을 프롬프트로 만들고 백본 은닉 상태를 `jev_head` 로 점수화
-//! - `gguf_model`: 선택된 양자화 모델(`active.json` → GGUF) 열기
-//! - `weights` · `residency`: GGUF 에서 필요한 텐서만 읽기, 모델 하나 · 단계별 묶음만 올리기
-//! - `attention` · `tokenizer`: 모델들이 함께 쓰는 주의 연산과 토크나이저 (`fused_attention`: 디코딩 패스의 묶음 질의 주의 HIP 커널)
-//! - `kv_turbo`: KV 캐시 FP8 압축 (장치 메모리가 모자랄 때)
-//! - `speculative`: 자기 추측 디코딩 (같은 가중치의 블록 초안 + 자기회귀 검증)
-//! - `zoro`: 판단 백본, `gocr`: 문서 인식, `siglip2`: 읽을 곳 고르기
-//! - `ocr`: 비전 → 언어 단계 전환, `document`: 문서 한 장 읽기
-//! - `pyramid`: 피라미드 양자화 (텐서마다 정밀도를 달리한 GGUF 와 잘라 둔 출력 투영을 원본 BF16 에서 한 번 양자화해 만듦)
-//! - `original` · `kquant`: 원본 safetensors(BF16) 읽기 · GGML 블록 형식 인코더 (gravity-ocr `quant.py` 의 척도 탐색)
-//! - `trim`: 어휘 잘라 내기 (출력 투영에서 남길 행: 바이트 폴백 · 지원 언어 문자 체계 · 도메인 글, 문서 언어로 줄임)
-//! - `embed`: 검색용 문장 임베딩 (granite-embedding-97m-multilingual-r2, CPU)
+//! candle 기반 AI 엔진. 공용 모델 · 런타임 · OCR 라이브러리는 `zoro-gravity` (`zorogravity-ai`) 를 참조하고,
+//! 여기서는 발전소 · AIDC 도메인 어휘(`init`) · 문서 판독(`document`) · 포인터 판단(`pointer`) · 임베딩 검색(`embed`) · 런타임(`runtime`)만 연결합니다.
 
-pub mod accel;
-pub mod attention;
+pub use zorogravity_ai::{
+    accel, attention, cpu_kernels, env, fused_attention, gguf_model, gocr, head, jev_head, kquant, kv_turbo, ocr,
+    original, prepare, pyramid, residency, resolve_ocr_dir, siglip2, speculative, tokenizer, trace, trim, verify,
+    vision_prune, weights, writer, zoro,
+};
+
 pub mod document;
 pub mod embed;
-pub mod fused_attention;
-pub mod gguf_model;
-pub mod gocr;
-pub mod head;
-pub mod jev_head;
-pub mod kquant;
-pub mod kv_turbo;
-pub mod ocr;
-pub mod original;
 pub mod pointer;
-pub mod prepare;
-pub mod pyramid;
-pub mod residency;
 pub mod runtime;
-pub mod siglip2;
-pub mod speculative;
-pub mod tokenizer;
-pub mod trace;
-pub mod trim;
-pub mod verify;
-pub mod vision_prune;
-pub mod weights;
-pub mod zoro;
 
 /// 모델 폴더 위치 (`%LOCALAPPDATA%\blueprint\models` 등). `blueprint-models` 크레이트입니다.
 pub use blueprint_models as model_store;
+
+/// 공용 런타임에 발전소 · AIDC 환경 변수 접두사(`BLUEPRINT_*`)와 도메인 어휘 말뭉치를 한 번 등록합니다.
+pub fn init() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        zorogravity_ai::env::set_prefix("BLUEPRINT");
+        zorogravity_ai::pyramid::set_domain_corpus_provider(runtime::domain_corpus);
+    });
+}
+
+#[cfg(test)]
+mod device_bridge {
+    use anyhow::Result;
+
+    #[test]
+    #[ignore]
+    fn device_decoder_matches_the_cpu() -> Result<()> {
+        super::init();
+        zorogravity_ai::device_checks::ocr::gocr_decoder_matches_cpu()
+    }
+
+    #[test]
+    #[ignore]
+    fn device_vision_matches_the_cpu() -> Result<()> {
+        super::init();
+        zorogravity_ai::device_checks::ocr::gocr_vision_matches_cpu()
+    }
+
+    #[test]
+    #[ignore]
+    fn device_towers_match_the_cpu() -> Result<()> {
+        super::init();
+        zorogravity_ai::device_checks::ocr::siglip2_towers_match_cpu()
+    }
+
+    #[test]
+    #[ignore]
+    fn device_text_matches_the_scalar_reference() {
+        super::init();
+        zorogravity_ai::device_checks::model::text_matches_scalar_reference();
+    }
+
+    #[test]
+    #[ignore]
+    fn device_basic_ops_match_the_cpu() -> Result<()> {
+        super::init();
+        zorogravity_ai::device_checks::runtime::basic_ops()
+    }
+
+    #[test]
+    #[ignore]
+    fn device_cuda_flash_kv_and_fused_rope_match_cpu() -> Result<()> {
+        super::init();
+        zorogravity_ai::device_checks::runtime::flash_kv_and_fused_rope()
+    }
+
+    #[test]
+    #[ignore]
+    fn device_fp8_matches_the_cpu_codec() -> Result<()> {
+        super::init();
+        zorogravity_ai::device_checks::runtime::kv_fp8()
+    }
+
+    #[test]
+    #[ignore]
+    fn device_loading_is_measured_and_releasing_returns_the_memory() -> Result<()> {
+        super::init();
+        zorogravity_ai::device_checks::runtime::residency_loading()
+    }
+
+    #[cfg(feature = "metal")]
+    #[test]
+    #[ignore]
+    fn metal_is_refused() {
+        super::init();
+        zorogravity_ai::device_checks::runtime::metal_is_refused();
+    }
+}

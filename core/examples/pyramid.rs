@@ -22,6 +22,7 @@ fn flag(args: &[String], name: &str) -> Option<String> {
 }
 
 fn main() -> Result<()> {
+    blueprint_core::ai::init();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut log = |m: &str| println!("{m}");
     let positional: Vec<&str> = {

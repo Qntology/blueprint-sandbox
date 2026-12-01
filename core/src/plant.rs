@@ -51,11 +51,11 @@ impl Sector {
     /// 원장의 섹터 키 → 라우팅 자리. 5개 산업 도메인의 섹터 키를 모두 다섯 자리로 보냅니다.
     pub fn from_key(key: &str) -> Option<Self> {
         match key {
-            "boiler" | "compute" | "arch_struct" | "hv_substation" | "fire_pump" => Some(Sector::Boiler),
-            "turbine" | "network" | "hvac_ahu" | "main_switchgear" | "sprinkler_riser" => Some(Sector::Turbine),
-            "feedwater" | "cooling" | "chilled_plumb" | "mcc_motor" | "hydrant_hose" => Some(Sector::Feedwater),
-            "electric" | "power" | "bms_power" | "lighting_panel" | "alarm_panel" => Some(Sector::Electric),
-            "env" | "facility" | "safety_env" | "emergency_ground" | "smoke_control" => Some(Sector::EnvSafety),
+            "boiler" | "compute" | "arch_struct" | "hv_substation" | "fire_pump" | "upw_ro" | "intake_raw" => Some(Sector::Boiler),
+            "turbine" | "network" | "hvac_ahu" | "main_switchgear" | "sprinkler_riser" | "cleanroom_ffu" | "coag_sediment" => Some(Sector::Turbine),
+            "feedwater" | "cooling" | "chilled_plumb" | "mcc_motor" | "hydrant_hose" | "pcw_chiller" | "membrane_ro" => Some(Sector::Feedwater),
+            "electric" | "power" | "bms_power" | "lighting_panel" | "alarm_panel" | "specialty_gas" | "ozone_disinfect" => Some(Sector::Electric),
+            "env" | "facility" | "safety_env" | "emergency_ground" | "smoke_control" | "scrubber_exhaust" | "treated_supply" => Some(Sector::EnvSafety),
             _ => None,
         }
     }
@@ -327,9 +327,10 @@ pub fn physics_consistent(medium: Medium, up: (Measure, Direction), down: (Measu
             Pressure | Flow => Some(ud == dd),
             _ => None,
         },
-        // 냉각탑 팬 · 냉각수 펌프 부하(전류)가 떨어지면 열을 덜 버려 칠러 냉수 공급 온도가 오릅니다.
+        // 냉각탑 팬 · 냉각수 · 송수 펌프 부하(전류)가 떨어지면 열을 덜 버려 온도가 오르고, 토출 유량 · 압력 · 수위는 같이 내려갑니다.
         Medium::CondenserWater | Medium::Airflow if um == Electric || um == Flow => match dm {
             Temperature => Some(ud != dd),
+            Flow | Pressure | Level => Some(ud == dd),
             _ => None,
         },
         _ => None,
@@ -351,6 +352,10 @@ pub enum CodeScheme {
     Iec,
     /// 소방 · 방재 설비 NFPA 코드 `FP1SPR10AP01`
     Nfpa,
+    /// 반도체 팹 · 클린룸 SEMI 코드 `SF1UPW10AP01`
+    Semi,
+    /// 정수 · 폐수 수처리 ISA 코드 `WT1INT10AP01`
+    Water,
 }
 
 impl CodeScheme {
@@ -358,7 +363,7 @@ impl CodeScheme {
     pub fn mask(self) -> &'static [u8; 12] {
         match self {
             CodeScheme::Kks => b"99AAA99AA999",
-            CodeScheme::Dcim | CodeScheme::Bim | CodeScheme::Iec | CodeScheme::Nfpa => b"AA9AAA99AA99",
+            CodeScheme::Dcim | CodeScheme::Bim | CodeScheme::Iec | CodeScheme::Nfpa | CodeScheme::Semi | CodeScheme::Water => b"AA9AAA99AA99",
         }
     }
 
@@ -367,7 +372,7 @@ impl CodeScheme {
     pub fn kind_at(self) -> usize {
         match self {
             CodeScheme::Kks => 7,
-            CodeScheme::Dcim | CodeScheme::Bim | CodeScheme::Iec | CodeScheme::Nfpa => 8,
+            CodeScheme::Dcim | CodeScheme::Bim | CodeScheme::Iec | CodeScheme::Nfpa | CodeScheme::Semi | CodeScheme::Water => 8,
         }
     }
 
@@ -385,6 +390,8 @@ impl CodeScheme {
                 "EL" if CodeScheme::Iec.shape(code) => return Some(CodeScheme::Iec),
                 "FP" if CodeScheme::Nfpa.shape(code) => return Some(CodeScheme::Nfpa),
                 "DC" if CodeScheme::Dcim.shape(code) => return Some(CodeScheme::Dcim),
+                "SF" if CodeScheme::Semi.shape(code) => return Some(CodeScheme::Semi),
+                "WT" if CodeScheme::Water.shape(code) => return Some(CodeScheme::Water),
                 _ => {}
             }
         }
@@ -399,6 +406,8 @@ impl CodeScheme {
             CodeScheme::Bim => "BIM 설비코드",
             CodeScheme::Iec => "IEC 전기코드",
             CodeScheme::Nfpa => "NFPA 소방코드",
+            CodeScheme::Semi => "SEMI 설비코드",
+            CodeScheme::Water => "수처리 ISA 코드",
         }
     }
 }
@@ -550,6 +559,11 @@ mod tests {
         assert_eq!(repair_code("0C1GPU10RK01", CodeScheme::Dcim), "OC1GPU10RK01", "영문 자리의 0 은 O 로 (사이트 코드는 편집 거리로 맞춤)");
         // 같은 글자를 KKS 꼴로 고치면 엉뚱해집니다: 체계를 원장이 알려 줘야 하는 까닭
         assert_ne!(repair_code("DC1CDUI0AP01", CodeScheme::Kks), "DC1CDU10AP01");
+        assert_eq!(CodeScheme::of_code("SF1PCW10AP01"), Some(CodeScheme::Semi));
+        assert_eq!(CodeScheme::of_code("WT1MEM10AP01"), Some(CodeScheme::Water));
+        assert_eq!(repair_code("SFI PCW I0 AP O1", CodeScheme::Semi), "SF1PCW10AP01");
+        assert_eq!(repair_code("5F1PCW10AP01", CodeScheme::Semi), "SF1PCW10AP01");
+        assert_eq!(repair_code("WTI MEM I0 AP O1", CodeScheme::Water), "WT1MEM10AP01");
     }
 
     #[test]
@@ -576,6 +590,7 @@ mod tests {
         assert_eq!(physics_consistent(Medium::Coolant, down, (Measure::Temperature, Direction::Up)), Some(true));
         assert_eq!(physics_consistent(Medium::Coolant, down, (Measure::Pressure, Direction::Up)), Some(false));
         assert_eq!(physics_consistent(Medium::CondenserWater, (Measure::Electric, Direction::Down), (Measure::Temperature, Direction::Up)), Some(true));
+        assert_eq!(physics_consistent(Medium::CondenserWater, (Measure::Electric, Direction::Down), (Measure::Level, Direction::Down)), Some(true));
         assert_eq!(physics_consistent(Medium::Network, (Measure::Temperature, Direction::Up), (Measure::Temperature, Direction::Up)), None);
     }
 

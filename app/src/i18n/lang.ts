@@ -1,6 +1,29 @@
-// 화면 언어 (한국어 · 영어). 백엔드(`get_language` · `set_language`)가 정하고 두 창이 `language_changed` 로 따라갑니다.
+// 화면 언어 (한국어 · 영어 · 중국어 · 일본어 · 프랑스어 · 스페인어 · 독일어 · 러시아어).
+// 백엔드(`get_language` · `set_language`)가 정하고 두 창이 `language_changed` 로 따라갑니다.
 // React 밖(invoke 감싸기 · 숫자 · 시각 꼴)도 쓰므로 모듈 변수로 둡니다.
-export type Lang = "ko" | "en";
+export type Lang = "ko" | "en" | "zh" | "ja" | "fr" | "es" | "de" | "ru";
+
+export const ALL_LANGS: { code: Lang; flag: string; label: string }[] = [
+  { code: "ko", flag: "🇰🇷", label: "한국어" },
+  { code: "en", flag: "🇺🇸", label: "English" },
+  { code: "zh", flag: "🇨🇳", label: "中文" },
+  { code: "ja", flag: "🇯🇵", label: "日本語" },
+  { code: "fr", flag: "🇫🇷", label: "Français" },
+  { code: "es", flag: "🇪🇸", label: "Español" },
+  { code: "de", flag: "🇩🇪", label: "Deutsch" },
+  { code: "ru", flag: "🇷🇺", label: "Русский" },
+];
+
+const LOCALES: Record<Lang, string> = {
+  ko: "ko-KR",
+  en: "en-GB",
+  zh: "zh-CN",
+  ja: "ja-JP",
+  fr: "fr-FR",
+  es: "es-ES",
+  de: "de-DE",
+  ru: "ru-RU",
+};
 
 let current: Lang = "ko";
 const listeners = new Set<(l: Lang) => void>();
@@ -27,7 +50,7 @@ export function tr(ko: string, en: string): string {
   return current === "en" ? en : ko;
 }
 
-/** 시각 꼴의 지역 (한국어 `14시 20분 9초` · 영어 `14:20:09`) */
+/** 시각 꼴의 지역 */
 export function locale(): string {
-  return current === "en" ? "en-GB" : "ko-KR";
+  return LOCALES[current] ?? "ko-KR";
 }

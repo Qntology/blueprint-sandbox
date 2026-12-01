@@ -16,22 +16,40 @@ pub enum Lang {
     #[default]
     Ko,
     En,
+    Zh,
+    Ja,
+    Fr,
+    Es,
+    De,
+    Ru,
 }
 
 impl Lang {
-    pub const ALL: [Lang; 2] = [Lang::Ko, Lang::En];
+    pub const ALL: [Lang; 8] = [Lang::Ko, Lang::En, Lang::Zh, Lang::Ja, Lang::Fr, Lang::Es, Lang::De, Lang::Ru];
 
     pub fn code(self) -> &'static str {
         match self {
             Lang::Ko => "ko",
             Lang::En => "en",
+            Lang::Zh => "zh",
+            Lang::Ja => "ja",
+            Lang::Fr => "fr",
+            Lang::Es => "es",
+            Lang::De => "de",
+            Lang::Ru => "ru",
         }
     }
 
     pub fn parse(code: &str) -> Option<Lang> {
-        match code.trim().to_ascii_lowercase().as_str() {
+        match code.trim().to_lowercase().as_str() {
             "ko" | "kor" | "korean" | "한국어" => Some(Lang::Ko),
             "en" | "eng" | "english" | "영어" => Some(Lang::En),
+            "zh" | "zh-hans" | "zh-cn" | "zho" | "chi" | "chinese" | "중국어" | "中文" => Some(Lang::Zh),
+            "ja" | "jpn" | "japanese" | "일본어" | "日本語" => Some(Lang::Ja),
+            "fr" | "fra" | "fre" | "french" | "프랑스어" | "français" => Some(Lang::Fr),
+            "es" | "spa" | "spanish" | "스페인어" | "español" => Some(Lang::Es),
+            "de" | "deu" | "ger" | "german" | "독일어" | "deutsch" => Some(Lang::De),
+            "ru" | "rus" | "russian" | "러시아어" | "русский" => Some(Lang::Ru),
             _ => None,
         }
     }
@@ -41,6 +59,12 @@ impl Lang {
         match self {
             Lang::Ko => "한국어",
             Lang::En => "English",
+            Lang::Zh => "中文",
+            Lang::Ja => "日本語",
+            Lang::Fr => "Français",
+            Lang::Es => "Español",
+            Lang::De => "Deutsch",
+            Lang::Ru => "Русский",
         }
     }
 }
@@ -51,12 +75,28 @@ static LANG: AtomicU8 = AtomicU8::new(0);
 pub fn current() -> Lang {
     match LANG.load(Ordering::Relaxed) {
         1 => Lang::En,
+        2 => Lang::Zh,
+        3 => Lang::Ja,
+        4 => Lang::Fr,
+        5 => Lang::Es,
+        6 => Lang::De,
+        7 => Lang::Ru,
         _ => Lang::Ko,
     }
 }
 
 pub fn set(lang: Lang) {
-    LANG.store(if lang == Lang::En { 1 } else { 0 }, Ordering::Relaxed);
+    let idx = match lang {
+        Lang::Ko => 0,
+        Lang::En => 1,
+        Lang::Zh => 2,
+        Lang::Ja => 3,
+        Lang::Fr => 4,
+        Lang::Es => 5,
+        Lang::De => 6,
+        Lang::Ru => 7,
+    };
+    LANG.store(idx, Ordering::Relaxed);
 }
 
 /// 영어 화면의 절차서 초안 지시문 (한국어는 [`crate::domain::Terms::drafting_system`])
@@ -85,6 +125,16 @@ pub fn drafting_system_en(mode: DomainMode) -> &'static str {
         DomainMode::AiDataCenter => {
             "You draft emergency operating procedure (EOP) summaries for the network operations center (NOC) of a 100 MW AI data center. \
              Write in English. Use only the given facts. Never invent numbers, asset codes, or times that are not in the facts. \
+             Do not write internal verdict codes such as G3_..."
+        }
+        DomainMode::SemiconductorFab => {
+            "You draft fab utility standard operating procedure (SOP) summaries for the FMCS central control room of a semiconductor cleanroom fab. \
+             Write in English. Use only the given facts. Never invent numbers, SEMI equipment codes, or times that are not in the facts. \
+             Do not write internal verdict codes such as G3_..."
+        }
+        DomainMode::WaterPlant => {
+            "You draft water-treatment emergency operating procedure (SOP) summaries for the SCADA central control room of a regional water plant. \
+             Write in English. Use only the given facts. Never invent numbers, ISA equipment codes, or times that are not in the facts. \
              Do not write internal verdict codes such as G3_..."
         }
     }
@@ -144,6 +194,63 @@ pub fn draft_retry_en(ask: &str, known: &str) -> String {
     format!("{ask}\n\nNote: use only numbers and equipment codes that appear in the facts. Values you may use: {known}")
 }
 
+fn lang_english_name(lang: Lang) -> &'static str {
+    match lang {
+        Lang::Ko => "Korean",
+        Lang::En => "English",
+        Lang::Zh => "Simplified Chinese",
+        Lang::Ja => "Japanese",
+        Lang::Fr => "French",
+        Lang::Es => "Spanish",
+        Lang::De => "German",
+        Lang::Ru => "Russian",
+    }
+}
+
+/// 8개 언어 공통 절차서 초안 시스템 지시문
+pub fn drafting_system_for(mode: DomainMode, lang: Lang, ko_default: &str) -> String {
+    match lang {
+        Lang::Ko => ko_default.to_string(),
+        Lang::En => drafting_system_en(mode).to_string(),
+        other => format!(
+            "{} Write your response strictly in {} ({}). Keep every number, unit, and equipment code identical to the facts.",
+            drafting_system_en(mode),
+            lang_english_name(other),
+            other.label()
+        ),
+    }
+}
+
+/// 8개 언어 공통 초안 질문 생성 (한국어/영어 기존 형식 보존)
+pub fn draft_ask_for(facts: &str, aop_id: &str, aop_title: &str, lang: Lang) -> String {
+    match lang {
+        Lang::Ko => format!(
+            "다음 사실로 원인 진단 요약을 두 문장 이내로 쓰세요. 숫자와 설비 코드는 사실에 적힌 그대로 옮기세요.\n\n사실:\n{facts}\n\n표준 절차서: {aop_id} {aop_title}"
+        ),
+        Lang::En => draft_ask_en(facts, aop_id, aop_title),
+        other => format!(
+            "Write a root-cause diagnosis summary strictly in {} ({}), in at most two sentences, from the facts below. \
+             Translate equipment names appropriately, and copy every number, unit, location and equipment code exactly as written in the facts.\n\n\
+             Facts:\n{}\n\nStandard procedure: {aop_id} {aop_title}",
+            lang_english_name(other),
+            other.label(),
+            english_tokens(facts)
+        ),
+    }
+}
+
+/// 8개 언어 공통 재시도 질문 생성 (한국어/영어 기존 형식 보존)
+pub fn draft_retry_for(ask: &str, known: &str, lang: Lang) -> String {
+    match lang {
+        Lang::Ko => format!("{ask}\n\n주의: 숫자와 설비 코드는 사실에 있는 것만 그대로 쓰세요. 쓸 수 있는 값: {known}"),
+        Lang::En => draft_retry_en(ask, known),
+        other => format!(
+            "{ask}\n\nNote ({}): use only numbers and equipment codes that appear in the facts. Values you may use: {known}",
+            other.label()
+        ),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,9 +259,13 @@ mod tests {
     fn codes_round_trip() {
         for l in Lang::ALL {
             assert_eq!(Lang::parse(l.code()), Some(l));
+            assert_eq!(Lang::parse(l.label()), Some(l));
         }
+        assert_eq!(Lang::ALL.len(), 8);
         assert_eq!(Lang::parse("English"), Some(Lang::En));
-        assert_eq!(Lang::parse("fr"), None);
+        assert_eq!(Lang::parse("fr"), Some(Lang::Fr));
+        assert_eq!(Lang::parse("ru"), Some(Lang::Ru));
+        assert_eq!(Lang::parse("xx"), None);
         assert_eq!(serde_json::to_string(&Lang::En).unwrap(), "\"en\"");
     }
 

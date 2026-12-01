@@ -1,0 +1,1176 @@
+{
+  "version": 1,
+  "as_of": "2026-11-04",
+  "note": "합성 반도체 팹 · 클린룸 유틸리티 원장 시드 (산업 도면 순위 6위). 실제 팹 설비가 아닙니다.",
+  "plant": {
+    "name": "Fab-1 클린룸 · 초순수 유틸리티 (합성)",
+    "kind": "6위 · 반도체 팹 · 클린룸 (SEMI UPW · PCW · GMS)",
+    "units": [
+      {
+        "code": "SF1",
+        "label": "Fab-1 유틸리티동",
+        "capacity_mw": 85
+      }
+    ],
+    "domain": "semiconductor_fab",
+    "code_scheme": "semi",
+    "terms": {
+      "code": "SEMI 설비코드",
+      "procedure": "SOP",
+      "procedure_long": "팹 유틸리티 표준운영절차서(SOP)",
+      "change": "MOP",
+      "telemetry": "FMCS",
+      "control_room": "FMCS 중앙제어실",
+      "drawing": "팹 P&ID",
+      "site": "반도체 팹 클린룸",
+      "field_worker": "FAB 엔지니어",
+      "trip": "인터록 정지",
+      "supervisor": "FAB파트장",
+      "archive_prefix": "FMC",
+      "permit": "PTW · LOTO",
+      "bypass": "PCW 바이패스밸브",
+      "console_title": "반도체 팹 · 클린룸 FMCS 자율 관제 콘솔",
+      "kiosk_title": "UPW · PCW · 특수가스 현장 점검 단말"
+    }
+  },
+  "sectors": [
+    {
+      "key": "upw_ro",
+      "code": "Sector01Upw",
+      "building": "UPW 초순수동",
+      "label": "초순수(UPW) · RO막",
+      "kks": "SF1Z01",
+      "drawing": "UPW-501-RO",
+      "blurb": "역삼투(RO) 펌프 · EDI 수질계통 · 초순수 저장탱크 · 루프 밸브"
+    },
+    {
+      "key": "cleanroom_ffu",
+      "code": "Sector02Ffu",
+      "building": "클린룸 B1F·3F",
+      "label": "클린룸 FFU · 차압",
+      "kks": "SF1Z02",
+      "drawing": "FFU-502-CLN",
+      "blurb": "팬필터유닛(FFU) 뱅크 · MAU 외기공조 · Class-100 양압 댐퍼"
+    },
+    {
+      "key": "pcw_chiller",
+      "code": "Sector03Pcw",
+      "building": "공정냉각(PCW)실",
+      "label": "공정냉각수(PCW) 루프",
+      "kks": "SF1Z03",
+      "drawing": "PCW-503-CHL",
+      "blurb": "PCW 순환펌프 · 노광기 판형 열교환기 · 비례유량 밸브 · 바이패스"
+    },
+    {
+      "key": "specialty_gas",
+      "code": "Sector04Gas",
+      "building": "특수가스 벙커",
+      "label": "특수가스 · 누출감지",
+      "kks": "SF1Z04",
+      "drawing": "GAS-504-BKR",
+      "blurb": "실란(SiH4)·NF3 가스 캐비닛 · GMS 누출 감지기 · 긴급 차단 밸브"
+    },
+    {
+      "key": "scrubber_exhaust",
+      "code": "Sector05Scb",
+      "building": "스크러버 배기동",
+      "label": "산·유기 배기 스크러버",
+      "kks": "SF1Z05",
+      "drawing": "EXH-505-SCB",
+      "blurb": "산성/VOC Wet 스크러버 · 주 배기팬 · 음압 조절 댐퍼"
+    }
+  ],
+  "floors": [
+    {
+      "code": "B1F",
+      "label": "지하 1층",
+      "elevation_m": -5.0
+    },
+    {
+      "code": "1F",
+      "label": "1층",
+      "elevation_m": 0.0
+    },
+    {
+      "code": "2F",
+      "label": "2층",
+      "elevation_m": 6.0
+    },
+    {
+      "code": "3F",
+      "label": "3층",
+      "elevation_m": 12.0
+    },
+    {
+      "code": "RF",
+      "label": "옥상",
+      "elevation_m": 18.0
+    },
+    {
+      "code": "OUT",
+      "label": "옥외",
+      "elevation_m": 0.0
+    }
+  ],
+  "drawings": [
+    {
+      "id": "UPW-501-RO",
+      "sector": "upw_ro",
+      "title": "초순수(UPW) RO · EDI 계통도",
+      "rev": "Rev.4",
+      "issued": "2026-09-12",
+      "signer": "FE-502",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "FFU-502-CLN",
+      "sector": "cleanroom_ffu",
+      "title": "클린룸 FFU · MAU 양압 공조 계통도",
+      "rev": "Rev.3",
+      "issued": "2026-08-21",
+      "signer": "FE-502",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "PCW-503-CHL",
+      "sector": "pcw_chiller",
+      "title": "공정냉각수(PCW) 공급 · 바이패스 계통도",
+      "rev": "Rev.5",
+      "issued": "2026-10-08",
+      "signer": "FE-502",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "GAS-504-BKR",
+      "sector": "specialty_gas",
+      "title": "특수가스 캐비닛 · GMS 인터록 계통도",
+      "rev": "Rev.3",
+      "issued": "2026-07-19",
+      "signer": "FE-518",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    },
+    {
+      "id": "EXH-505-SCB",
+      "sector": "scrubber_exhaust",
+      "title": "산성 배기 · 습식 스크러버 계통도",
+      "rev": "Rev.2",
+      "issued": "2026-08-14",
+      "signer": "FE-518",
+      "ignore_zones": [
+        [
+          0.035,
+          0.895,
+          0.66,
+          0.975
+        ]
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "kks": "SF1UPW10AP01",
+      "name": "UPW 고압 RO 펌프 P1",
+      "sector": "upw_ro",
+      "floor": "B1F",
+      "drawing": "UPW-501-RO",
+      "kind": "pump",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1UPW20AP01",
+      "name": "UPW 예비 RO 펌프 P2",
+      "sector": "upw_ro",
+      "floor": "B1F",
+      "drawing": "UPW-501-RO",
+      "kind": "pump",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1UPW10TK01",
+      "name": "초순수 18.2MΩ 저장조",
+      "sector": "upw_ro",
+      "floor": "1F",
+      "drawing": "UPW-501-RO",
+      "kind": "tank",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1UPW20TK01",
+      "name": "RO 농축수 회수조",
+      "sector": "upw_ro",
+      "floor": "B1F",
+      "drawing": "UPW-501-RO",
+      "kind": "tank",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1UPW10VV01",
+      "name": "UPW 공급 차단밸브",
+      "sector": "upw_ro",
+      "floor": "1F",
+      "drawing": "UPW-501-RO",
+      "kind": "valve",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "SF1UPW20VV01",
+      "name": "RO 막차압 드레인밸브",
+      "sector": "upw_ro",
+      "floor": "B1F",
+      "drawing": "UPW-501-RO",
+      "kind": "valve",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "SF1FFU10FN01",
+      "name": "클린룸 주 FFU 뱅크 #1",
+      "sector": "cleanroom_ffu",
+      "floor": "3F",
+      "drawing": "FFU-502-CLN",
+      "kind": "fan",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1FFU20FN01",
+      "name": "MAU 외기조화팬 #2",
+      "sector": "cleanroom_ffu",
+      "floor": "RF",
+      "drawing": "FFU-502-CLN",
+      "kind": "fan",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1FFU10DM01",
+      "name": "클린룸 양압 유지 댐퍼",
+      "sector": "cleanroom_ffu",
+      "floor": "3F",
+      "drawing": "FFU-502-CLN",
+      "kind": "damper",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1FFU20DM01",
+      "name": "리턴에어 차압 댐퍼",
+      "sector": "cleanroom_ffu",
+      "floor": "2F",
+      "drawing": "FFU-502-CLN",
+      "kind": "damper",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1FFU10CB01",
+      "name": "FFU 그룹 인버터 차단기",
+      "sector": "cleanroom_ffu",
+      "floor": "2F",
+      "drawing": "FFU-502-CLN",
+      "kind": "breaker",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "SF1FFU10PN01",
+      "name": "클린룸 차압 감시반",
+      "sector": "cleanroom_ffu",
+      "floor": "2F",
+      "drawing": "FFU-502-CLN",
+      "kind": "panel",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "SF1PCW10AP01",
+      "name": "PCW 주 순환펌프",
+      "sector": "pcw_chiller",
+      "floor": "B1F",
+      "drawing": "PCW-503-CHL",
+      "kind": "pump",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1PCW20AA02",
+      "name": "PCW 유량 조절밸브",
+      "sector": "pcw_chiller",
+      "floor": "1F",
+      "drawing": "PCW-503-CHL",
+      "kind": "valve",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1PCW20AA03",
+      "name": "PCW 우회 바이패스밸브",
+      "sector": "pcw_chiller",
+      "floor": "1F",
+      "drawing": "PCW-503-CHL",
+      "kind": "valve",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1PCW10HX01",
+      "name": "노광기 판형 열교환기",
+      "sector": "pcw_chiller",
+      "floor": "1F",
+      "drawing": "PCW-503-CHL",
+      "kind": "exchanger",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1PCW10MF01",
+      "name": "PCW 베이 공급 매니폴드",
+      "sector": "pcw_chiller",
+      "floor": "2F",
+      "drawing": "PCW-503-CHL",
+      "kind": "manifold",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "SF1PCW20VV01",
+      "name": "PCW 팽창탱크 차단밸브",
+      "sector": "pcw_chiller",
+      "floor": "B1F",
+      "drawing": "PCW-503-CHL",
+      "kind": "valve",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "SF1GAS10PN01",
+      "name": "GMS 특수가스 통합 감시반",
+      "sector": "specialty_gas",
+      "floor": "1F",
+      "drawing": "GAS-504-BKR",
+      "kind": "alarm_panel",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1GAS10SN01",
+      "name": "SiH4 캐비닛 누출감지기 #1",
+      "sector": "specialty_gas",
+      "floor": "1F",
+      "drawing": "GAS-504-BKR",
+      "kind": "sensor",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1GAS20SN01",
+      "name": "NF3 밸브박스 감지기 #2",
+      "sector": "specialty_gas",
+      "floor": "1F",
+      "drawing": "GAS-504-BKR",
+      "kind": "sensor",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1GAS10VV01",
+      "name": "긴급 공압 차단밸브(ESV)",
+      "sector": "specialty_gas",
+      "floor": "1F",
+      "drawing": "GAS-504-BKR",
+      "kind": "valve",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1GAS10CB01",
+      "name": "캐비닛 퍼지 전원반",
+      "sector": "specialty_gas",
+      "floor": "1F",
+      "drawing": "GAS-504-BKR",
+      "kind": "breaker",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "SF1GAS20PN01",
+      "name": "실린더 스케일 제어반",
+      "sector": "specialty_gas",
+      "floor": "OUT",
+      "drawing": "GAS-504-BKR",
+      "kind": "panel",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    },
+    {
+      "kks": "SF1EXH10FN01",
+      "name": "산성 배기 주 송풍기 #1",
+      "sector": "scrubber_exhaust",
+      "floor": "RF",
+      "drawing": "EXH-505-SCB",
+      "kind": "fan",
+      "bbox": [
+        0.14,
+        0.13,
+        0.305,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1EXH20FN01",
+      "name": "VOC 배기 예비 송풍기 #2",
+      "sector": "scrubber_exhaust",
+      "floor": "RF",
+      "drawing": "EXH-505-SCB",
+      "kind": "fan",
+      "bbox": [
+        0.325,
+        0.13,
+        0.49,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1EXH10DM01",
+      "name": "산성 배기 닥트 댐퍼",
+      "sector": "scrubber_exhaust",
+      "floor": "3F",
+      "drawing": "EXH-505-SCB",
+      "kind": "damper",
+      "bbox": [
+        0.51,
+        0.13,
+        0.675,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1EXH10TK01",
+      "name": "습식 스크러버 세정탑",
+      "sector": "scrubber_exhaust",
+      "floor": "OUT",
+      "drawing": "EXH-505-SCB",
+      "kind": "tank",
+      "bbox": [
+        0.695,
+        0.13,
+        0.86,
+        0.255
+      ]
+    },
+    {
+      "kks": "SF1EXH10CB01",
+      "name": "스크러버 MCC 차단기",
+      "sector": "scrubber_exhaust",
+      "floor": "RF",
+      "drawing": "EXH-505-SCB",
+      "kind": "breaker",
+      "bbox": [
+        0.14,
+        0.31,
+        0.305,
+        0.435
+      ]
+    },
+    {
+      "kks": "SF1EXH10PN01",
+      "name": "배기 음압 현장 조작함",
+      "sector": "scrubber_exhaust",
+      "floor": "2F",
+      "drawing": "EXH-505-SCB",
+      "kind": "panel",
+      "bbox": [
+        0.325,
+        0.31,
+        0.49,
+        0.435
+      ]
+    }
+  ],
+  "sensors": [
+    {
+      "tag": "SF1PCW10CP01",
+      "kks": "SF1PCW10AP01",
+      "label": "PCW 순환펌프 토출압",
+      "unit": "bar",
+      "normal": 4.8,
+      "alarm_high": 5.8,
+      "trip_high": 7.0,
+      "deadband": 0.05,
+      "max_slew": 1.8
+    },
+    {
+      "tag": "SF1PCW20CG02",
+      "kks": "SF1PCW20AA02",
+      "label": "PCW 조절밸브 개도",
+      "unit": "%",
+      "normal": 78.0,
+      "alarm_low": 45.0,
+      "deadband": 0.5,
+      "max_slew": 100.0
+    },
+    {
+      "tag": "SF1PCW20CF01",
+      "kks": "SF1PCW20AA02",
+      "label": "PCW 공정 공급 유량",
+      "unit": "LPM",
+      "normal": 1450.0,
+      "alarm_low": 1050.0,
+      "deadband": 18.0,
+      "max_slew": 700.0
+    },
+    {
+      "tag": "SF1PCW20CG03",
+      "kks": "SF1PCW20AA03",
+      "label": "PCW 우회밸브 개도",
+      "unit": "%",
+      "normal": 0.0,
+      "deadband": 0.5,
+      "max_slew": 100.0
+    },
+    {
+      "tag": "SF1PCW10CT01",
+      "kks": "SF1PCW10HX01",
+      "label": "노광기 냉각 공급온도",
+      "unit": "°C",
+      "normal": 21.5,
+      "alarm_high": 25.0,
+      "trip_high": 29.0,
+      "deadband": 0.2,
+      "max_slew": 4.0
+    },
+    {
+      "tag": "SF1UPW10CP01",
+      "kks": "SF1UPW10AP01",
+      "label": "UPW 고압 RO 펌프 압력",
+      "unit": "bar",
+      "normal": 14.5,
+      "alarm_low": 11.0,
+      "trip_low": 8.5,
+      "deadband": 0.1,
+      "max_slew": 3.0
+    },
+    {
+      "tag": "SF1UPW10CQ01",
+      "kks": "SF1UPW10TK01",
+      "label": "초순수 비저항",
+      "unit": "MΩ·cm",
+      "normal": 18.2,
+      "alarm_low": 17.5,
+      "deadband": 0.05,
+      "max_slew": 1.0
+    },
+    {
+      "tag": "SF1GAS10CQ01",
+      "kks": "SF1GAS10SN01",
+      "label": "SiH4 캐비닛 누출 농도",
+      "unit": "ppm",
+      "normal": 0.1,
+      "alarm_high": 2.5,
+      "trip_high": 5.0,
+      "deadband": 0.05,
+      "max_slew": 2.0
+    },
+    {
+      "tag": "SF1FFU10CE01",
+      "kks": "SF1FFU10FN01",
+      "label": "FFU 뱅크 운전 전류",
+      "unit": "A",
+      "normal": 195.0,
+      "alarm_low": 130.0,
+      "deadband": 3.0,
+      "max_slew": 80.0
+    },
+    {
+      "tag": "SF1EXH10CP01",
+      "kks": "SF1EXH10DM01",
+      "label": "산성 배기 닥트 음압",
+      "unit": "Pa",
+      "normal": 42.0,
+      "alarm_low": 28.0,
+      "trip_low": 15.0,
+      "deadband": 1.0,
+      "max_slew": 25.0
+    }
+  ],
+  "edges": [
+    {
+      "from": "SF1FFU10CB01",
+      "to": "SF1FFU10FN01",
+      "medium": "power",
+      "label": "FFU 380V 전원",
+      "lag": [
+        0.0,
+        0.2
+      ]
+    },
+    {
+      "from": "SF1GAS10SN01",
+      "to": "SF1GAS10PN01",
+      "medium": "signal",
+      "label": "GMS 누출 인터록",
+      "lag": [
+        0.0,
+        0.5
+      ]
+    },
+    {
+      "from": "SF1GAS10PN01",
+      "to": "SF1GAS10VV01",
+      "medium": "signal",
+      "label": "ESV 차단 신호",
+      "lag": [
+        0.2,
+        0.8
+      ]
+    },
+    {
+      "from": "SF1UPW10AP01",
+      "to": "SF1UPW10TK01",
+      "medium": "feedwater",
+      "label": "초순수 RO 공급관",
+      "lag": [
+        0.5,
+        2.0
+      ]
+    },
+    {
+      "from": "SF1UPW10TK01",
+      "to": "SF1PCW10AP01",
+      "medium": "coolant",
+      "label": "PCW 보충수 인입",
+      "lag": [
+        0.5,
+        2.0
+      ]
+    },
+    {
+      "from": "SF1PCW10AP01",
+      "to": "SF1PCW20AA02",
+      "medium": "coolant",
+      "label": "PCW 토출 본관",
+      "lag": [
+        0.3,
+        1.5
+      ]
+    },
+    {
+      "from": "SF1PCW10AP01",
+      "to": "SF1PCW20AA03",
+      "medium": "coolant",
+      "label": "PCW 바이패스관",
+      "lag": [
+        0.3,
+        1.5
+      ]
+    },
+    {
+      "from": "SF1PCW20AA02",
+      "to": "SF1PCW10HX01",
+      "medium": "coolant",
+      "label": "노광기 냉각 루프",
+      "lag": [
+        1.5,
+        8.0
+      ],
+      "flow_tag": "SF1PCW20CF01"
+    },
+    {
+      "from": "SF1PCW20AA03",
+      "to": "SF1PCW10HX01",
+      "medium": "coolant",
+      "label": "우회 냉각수",
+      "lag": [
+        1.5,
+        8.0
+      ]
+    },
+    {
+      "from": "SF1FFU10FN01",
+      "to": "SF1EXH10DM01",
+      "medium": "smoke",
+      "label": "클린룸 차압 배기",
+      "lag": [
+        1.0,
+        6.0
+      ]
+    },
+    {
+      "from": "SF1EXH10DM01",
+      "to": "SF1EXH10FN01",
+      "medium": "smoke",
+      "label": "스크러버 덕트",
+      "lag": [
+        0.5,
+        2.0
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "id": "OPC-001",
+      "from": "SF1UPW10TK01",
+      "to": "SF1PCW10AP01",
+      "out_bbox": [
+        0.882,
+        0.13,
+        0.988,
+        0.23
+      ],
+      "in_bbox": [
+        0.012,
+        0.13,
+        0.118,
+        0.23
+      ]
+    },
+    {
+      "id": "OPC-002",
+      "from": "SF1FFU10FN01",
+      "to": "SF1EXH10DM01",
+      "out_bbox": [
+        0.882,
+        0.31,
+        0.988,
+        0.41000000000000003
+      ],
+      "in_bbox": [
+        0.012,
+        0.31,
+        0.118,
+        0.41000000000000003
+      ]
+    }
+  ],
+  "voting": [
+    {
+      "tag": "SF1UPW10CP01",
+      "logic": "2oo3",
+      "channels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "tolerance": 0.4
+    }
+  ],
+  "moc": [
+    {
+      "moc_no": "MOP-2026-5104",
+      "kks": "SF1PCW10AP01",
+      "tag": "SF1PCW10CP01",
+      "param": "alarm_high",
+      "old": 5.8,
+      "new": 6.4,
+      "unit": "bar",
+      "design_limit": 7.0,
+      "approved_by": "FE-502",
+      "approved_on": "2026-11-03",
+      "status": "approved",
+      "reason": "EUV 베이버 증설에 따른 PCW 순환펌프 토출 경보 상한 조정"
+    }
+  ],
+  "personnel": [
+    {
+      "id": "FE-501",
+      "name": "김클린",
+      "role": "FAB파트장",
+      "authorized_sectors": [
+        "*"
+      ]
+    },
+    {
+      "id": "FE-502",
+      "name": "박반도",
+      "role": "UPW·PCW 기술사",
+      "authorized_sectors": [
+        "upw_ro",
+        "cleanroom_ffu",
+        "pcw_chiller"
+      ]
+    },
+    {
+      "id": "FE-518",
+      "name": "이특수",
+      "role": "특수가스·스크러버 책임자",
+      "authorized_sectors": [
+        "specialty_gas",
+        "scrubber_exhaust"
+      ]
+    },
+    {
+      "id": "FE-505",
+      "name": "정엔지",
+      "role": "FAB 엔지니어",
+      "authorized_sectors": [
+        "*"
+      ]
+    }
+  ],
+  "aop": [
+    {
+      "id": "SOP-501-PCW",
+      "title": "노광기 PCW 냉각온도 급등 · 조절밸브 고착",
+      "sectors": [
+        "pcw_chiller"
+      ],
+      "triggers": [
+        "SF1PCW10CT01",
+        "SF1PCW20CG02"
+      ],
+      "steps": [
+        "PCW 바이패스밸브를 열어 노광기 냉각 유량을 복구한다",
+        "고착된 조절밸브 액추에이터를 점검한다"
+      ],
+      "risk_actions": [
+        "PCW 바이패스 개방"
+      ],
+      "high_risk": true
+    },
+    {
+      "id": "SOP-502-UPW",
+      "title": "UPW 고압 RO 펌프 압력 전송기 채널 편차",
+      "sectors": [
+        "upw_ro"
+      ],
+      "triggers": [
+        "SF1UPW10CP01"
+      ],
+      "steps": [
+        "채널 B/C와 현장 압력계 실측 비교 후 채널 A 격리"
+      ],
+      "risk_actions": [],
+      "high_risk": false
+    },
+    {
+      "id": "SOP-504-GAS",
+      "title": "SiH4 특수가스 캐비닛 누출 경보 (고위험 인터록)",
+      "sectors": [
+        "specialty_gas"
+      ],
+      "triggers": [
+        "SF1GAS10CQ01"
+      ],
+      "steps": [
+        "즉시 FMCS 전구역 ESV 차단 및 질소 퍼지 개시"
+      ],
+      "risk_actions": [
+        "특수가스 ESV 강제 차단"
+      ],
+      "high_risk": true
+    },
+    {
+      "id": "SOP-505-EXH",
+      "title": "FFU 운전 전류 저하 · 스크러버 배기 음압 하락",
+      "sectors": [
+        "cleanroom_ffu",
+        "scrubber_exhaust"
+      ],
+      "triggers": [
+        "SF1FFU10CE01",
+        "SF1EXH10CP01"
+      ],
+      "steps": [
+        "예비 배기 송풍기 기동 및 산성 배기 댐퍼 개도 확인"
+      ],
+      "risk_actions": [],
+      "high_risk": false
+    },
+    {
+      "id": "SOP-COM-FLT",
+      "title": "FMCS 계측 포인트 값 고정",
+      "sectors": [
+        "*"
+      ],
+      "triggers": [],
+      "steps": [
+        "PLC I/O 카드 점검 및 예비 채널 전환"
+      ],
+      "risk_actions": [],
+      "high_risk": false,
+      "role": "flatline"
+    },
+    {
+      "id": "SOP-COM-SPK",
+      "title": "센서 루프 순간 스파이크 잡음",
+      "sectors": [
+        "*"
+      ],
+      "triggers": [],
+      "steps": [
+        "전송기 실드 접지 확인"
+      ],
+      "risk_actions": [],
+      "high_risk": false,
+      "role": "spike"
+    }
+  ],
+  "a0_drawings": [],
+  "interlocks": [
+    {
+      "aop_id": "SOP-501-PCW",
+      "target": "SF1PCW20AA02",
+      "fault": "VALVE_STUCK_LOW",
+      "steps": [
+        {
+          "no": 1,
+          "req_depth": -1,
+          "kks": "SF1PCW10AP01",
+          "check": {
+            "kind": "below",
+            "tag": "SF1PCW10CP01",
+            "value": 6.6
+          },
+          "text": "PCW 펌프 토출압 6.6 bar 이하 확인"
+        },
+        {
+          "no": 2,
+          "req_depth": 0,
+          "kks": "SF1PCW20AA03",
+          "check": {
+            "kind": "at_least",
+            "tag": "SF1PCW20CG03",
+            "value": 50.0
+          },
+          "text": "PCW 바이패스밸브 50% 이상 개방 확인"
+        },
+        {
+          "no": 3,
+          "req_depth": 0,
+          "kks": "SF1PCW20AA02",
+          "check": {
+            "kind": "loto"
+          },
+          "text": "유틸리티 LOTO 점검표 서명 확인"
+        }
+      ]
+    }
+  ],
+  "symbol_legend": [
+    {
+      "class": "pump",
+      "label": "펌프",
+      "shape": "원 + 삼각 받침 + 토출구",
+      "kinds": [
+        "pump"
+      ]
+    },
+    {
+      "class": "valve",
+      "label": "밸브",
+      "shape": "나비넥타이 (▷◁)",
+      "kinds": [
+        "valve"
+      ]
+    },
+    {
+      "class": "fan",
+      "label": "팬 · 공조기",
+      "shape": "원 + 날개",
+      "kinds": [
+        "fan",
+        "damper"
+      ]
+    },
+    {
+      "class": "exchanger",
+      "label": "열교환기 · 칠러",
+      "shape": "원 + 지그재그 관",
+      "kinds": [
+        "exchanger"
+      ]
+    },
+    {
+      "class": "vessel",
+      "label": "용기 · 탱크 · 헤드",
+      "shape": "세로 캡슐",
+      "kinds": [
+        "tank",
+        "manifold",
+        "sensor"
+      ]
+    },
+    {
+      "class": "breaker",
+      "label": "차단기 · 개폐기",
+      "shape": "사각 + X",
+      "kinds": [
+        "breaker"
+      ]
+    },
+    {
+      "class": "panel",
+      "label": "배전반 · 수신기 · 제어반",
+      "shape": "사각 + 가로줄",
+      "kinds": [
+        "panel",
+        "alarm_panel"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-10-08",
+      "drawing": "PCW-503-CHL",
+      "kind": "revision",
+      "rev": "Rev.5",
+      "note": "노광기 베이버 PCW 루프 증설 개정"
+    }
+  ],
+  "physics": {
+    "valve": "SF1PCW20AA02",
+    "bypass": "SF1PCW20AA03",
+    "tag_valve": "SF1PCW20CG02",
+    "tag_bypass": "SF1PCW20CG03",
+    "tag_flow": "SF1PCW20CF01",
+    "tag_pump": "SF1PCW10CP01",
+    "tag_hot": "SF1PCW10CT01",
+    "qd": 1450.0,
+    "u0": 0.78,
+    "kb": 0.42,
+    "p0": 4.8,
+    "p_gain": 1.1,
+    "t0": 21.5,
+    "tin": 12.0,
+    "m": 9500.0,
+    "advection_ms": 4000,
+    "shown": [
+      "SF1PCW20CG02",
+      "SF1PCW20CG03",
+      "SF1PCW20CF01",
+      "SF1PCW10CP01",
+      "SF1PCW10CT01"
+    ],
+    "drift_tag": "SF1UPW10CP01",
+    "drift_bias": -4.2
+  }
+}

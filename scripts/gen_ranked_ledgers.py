@@ -614,11 +614,364 @@ def build_fire_safety():
     }
 
 
+def build_semiconductor_fab():
+    sectors = [
+        {"key": "upw_ro", "code": "Sector01Upw", "building": "UPW 초순수동", "label": "초순수(UPW) · RO막", "kks": "SF1Z01", "drawing": "UPW-501-RO", "blurb": "역삼투(RO) 펌프 · EDI 수질계통 · 초순수 저장탱크 · 루프 밸브"},
+        {"key": "cleanroom_ffu", "code": "Sector02Ffu", "building": "클린룸 B1F·3F", "label": "클린룸 FFU · 차압", "kks": "SF1Z02", "drawing": "FFU-502-CLN", "blurb": "팬필터유닛(FFU) 뱅크 · MAU 외기공조 · Class-100 양압 댐퍼"},
+        {"key": "pcw_chiller", "code": "Sector03Pcw", "building": "공정냉각(PCW)실", "label": "공정냉각수(PCW) 루프", "kks": "SF1Z03", "drawing": "PCW-503-CHL", "blurb": "PCW 순환펌프 · 노광기 판형 열교환기 · 비례유량 밸브 · 바이패스"},
+        {"key": "specialty_gas", "code": "Sector04Gas", "building": "특수가스 벙커", "label": "특수가스 · 누출감지", "kks": "SF1Z04", "drawing": "GAS-504-BKR", "blurb": "실란(SiH4)·NF3 가스 캐비닛 · GMS 누출 감지기 · 긴급 차단 밸브"},
+        {"key": "scrubber_exhaust", "code": "Sector05Scb", "building": "스크러버 배기동", "label": "산·유기 배기 스크러버", "kks": "SF1Z05", "drawing": "EXH-505-SCB", "blurb": "산성/VOC Wet 스크러버 · 주 배기팬 · 음압 조절 댐퍼"},
+    ]
+    drawings = [
+        {"id": "UPW-501-RO", "sector": "upw_ro", "title": "초순수(UPW) RO · EDI 계통도", "rev": "Rev.4", "issued": "2026-09-12", "signer": "FE-502", "ignore_zones": [[0.035, 0.895, 0.66, 0.975]]},
+        {"id": "FFU-502-CLN", "sector": "cleanroom_ffu", "title": "클린룸 FFU · MAU 양압 공조 계통도", "rev": "Rev.3", "issued": "2026-08-21", "signer": "FE-502", "ignore_zones": [[0.035, 0.895, 0.66, 0.975]]},
+        {"id": "PCW-503-CHL", "sector": "pcw_chiller", "title": "공정냉각수(PCW) 공급 · 바이패스 계통도", "rev": "Rev.5", "issued": "2026-10-08", "signer": "FE-502", "ignore_zones": [[0.035, 0.895, 0.66, 0.975]]},
+        {"id": "GAS-504-BKR", "sector": "specialty_gas", "title": "특수가스 캐비닛 · GMS 인터록 계통도", "rev": "Rev.3", "issued": "2026-07-19", "signer": "FE-518", "ignore_zones": [[0.035, 0.895, 0.66, 0.975]]},
+        {"id": "EXH-505-SCB", "sector": "scrubber_exhaust", "title": "산성 배기 · 습식 스크러버 계통도", "rev": "Rev.2", "issued": "2026-08-14", "signer": "FE-518", "ignore_zones": [[0.035, 0.895, 0.66, 0.975]]},
+    ]
+    raw_eq = [
+        ("SF1UPW10AP01", "UPW 고압 RO 펌프 P1", "upw_ro", "B1F", "UPW-501-RO", "pump"),
+        ("SF1UPW20AP01", "UPW 예비 RO 펌프 P2", "upw_ro", "B1F", "UPW-501-RO", "pump"),
+        ("SF1UPW10TK01", "초순수 18.2MΩ 저장조", "upw_ro", "1F", "UPW-501-RO", "tank"),
+        ("SF1UPW20TK01", "RO 농축수 회수조", "upw_ro", "B1F", "UPW-501-RO", "tank"),
+        ("SF1UPW10VV01", "UPW 공급 차단밸브", "upw_ro", "1F", "UPW-501-RO", "valve"),
+        ("SF1UPW20VV01", "RO 막차압 드레인밸브", "upw_ro", "B1F", "UPW-501-RO", "valve"),
+
+        ("SF1FFU10FN01", "클린룸 주 FFU 뱅크 #1", "cleanroom_ffu", "3F", "FFU-502-CLN", "fan"),
+        ("SF1FFU20FN01", "MAU 외기조화팬 #2", "cleanroom_ffu", "RF", "FFU-502-CLN", "fan"),
+        ("SF1FFU10DM01", "클린룸 양압 유지 댐퍼", "cleanroom_ffu", "3F", "FFU-502-CLN", "damper"),
+        ("SF1FFU20DM01", "리턴에어 차압 댐퍼", "cleanroom_ffu", "2F", "FFU-502-CLN", "damper"),
+        ("SF1FFU10CB01", "FFU 그룹 인버터 차단기", "cleanroom_ffu", "2F", "FFU-502-CLN", "breaker"),
+        ("SF1FFU10PN01", "클린룸 차압 감시반", "cleanroom_ffu", "2F", "FFU-502-CLN", "panel"),
+
+        ("SF1PCW10AP01", "PCW 주 순환펌프", "pcw_chiller", "B1F", "PCW-503-CHL", "pump"),
+        ("SF1PCW20AA02", "PCW 유량 조절밸브", "pcw_chiller", "1F", "PCW-503-CHL", "valve"),
+        ("SF1PCW20AA03", "PCW 우회 바이패스밸브", "pcw_chiller", "1F", "PCW-503-CHL", "valve"),
+        ("SF1PCW10HX01", "노광기 판형 열교환기", "pcw_chiller", "1F", "PCW-503-CHL", "exchanger"),
+        ("SF1PCW10MF01", "PCW 베이 공급 매니폴드", "pcw_chiller", "2F", "PCW-503-CHL", "manifold"),
+        ("SF1PCW20VV01", "PCW 팽창탱크 차단밸브", "pcw_chiller", "B1F", "PCW-503-CHL", "valve"),
+
+        ("SF1GAS10PN01", "GMS 특수가스 통합 감시반", "specialty_gas", "1F", "GAS-504-BKR", "alarm_panel"),
+        ("SF1GAS10SN01", "SiH4 캐비닛 누출감지기 #1", "specialty_gas", "1F", "GAS-504-BKR", "sensor"),
+        ("SF1GAS20SN01", "NF3 밸브박스 감지기 #2", "specialty_gas", "1F", "GAS-504-BKR", "sensor"),
+        ("SF1GAS10VV01", "긴급 공압 차단밸브(ESV)", "specialty_gas", "1F", "GAS-504-BKR", "valve"),
+        ("SF1GAS10CB01", "캐비닛 퍼지 전원반", "specialty_gas", "1F", "GAS-504-BKR", "breaker"),
+        ("SF1GAS20PN01", "실린더 스케일 제어반", "specialty_gas", "OUT", "GAS-504-BKR", "panel"),
+
+        ("SF1EXH10FN01", "산성 배기 주 송풍기 #1", "scrubber_exhaust", "RF", "EXH-505-SCB", "fan"),
+        ("SF1EXH20FN01", "VOC 배기 예비 송풍기 #2", "scrubber_exhaust", "RF", "EXH-505-SCB", "fan"),
+        ("SF1EXH10DM01", "산성 배기 닥트 댐퍼", "scrubber_exhaust", "3F", "EXH-505-SCB", "damper"),
+        ("SF1EXH10TK01", "습식 스크러버 세정탑", "scrubber_exhaust", "OUT", "EXH-505-SCB", "tank"),
+        ("SF1EXH10CB01", "스크러버 MCC 차단기", "scrubber_exhaust", "RF", "EXH-505-SCB", "breaker"),
+        ("SF1EXH10PN01", "배기 음압 현장 조작함", "scrubber_exhaust", "2F", "EXH-505-SCB", "panel"),
+    ]
+    by_drw = {}
+    equipment = []
+    for kks, name, sec, flr, drw, kind in raw_eq:
+        i = by_drw.get(drw, 0)
+        by_drw[drw] = i + 1
+        equipment.append({"kks": kks, "name": name, "sector": sec, "floor": flr, "drawing": drw, "kind": kind, "bbox": BOXES[i]})
+
+    sensors = [
+        {"tag": "SF1PCW10CP01", "kks": "SF1PCW10AP01", "label": "PCW 순환펌프 토출압", "unit": "bar", "normal": 4.8, "alarm_high": 5.8, "trip_high": 7.0, "deadband": 0.05, "max_slew": 1.8},
+        {"tag": "SF1PCW20CG02", "kks": "SF1PCW20AA02", "label": "PCW 조절밸브 개도", "unit": "%", "normal": 78.0, "alarm_low": 45.0, "deadband": 0.5, "max_slew": 100.0},
+        {"tag": "SF1PCW20CF01", "kks": "SF1PCW20AA02", "label": "PCW 공정 공급 유량", "unit": "LPM", "normal": 1450.0, "alarm_low": 1050.0, "deadband": 18.0, "max_slew": 700.0},
+        {"tag": "SF1PCW20CG03", "kks": "SF1PCW20AA03", "label": "PCW 우회밸브 개도", "unit": "%", "normal": 0.0, "deadband": 0.5, "max_slew": 100.0},
+        {"tag": "SF1PCW10CT01", "kks": "SF1PCW10HX01", "label": "노광기 냉각 공급온도", "unit": "°C", "normal": 21.5, "alarm_high": 25.0, "trip_high": 29.0, "deadband": 0.2, "max_slew": 4.0},
+        {"tag": "SF1UPW10CP01", "kks": "SF1UPW10AP01", "label": "UPW 고압 RO 펌프 압력", "unit": "bar", "normal": 14.5, "alarm_low": 11.0, "trip_low": 8.5, "deadband": 0.1, "max_slew": 3.0},
+        {"tag": "SF1UPW10CQ01", "kks": "SF1UPW10TK01", "label": "초순수 비저항", "unit": "MΩ·cm", "normal": 18.2, "alarm_low": 17.5, "deadband": 0.05, "max_slew": 1.0},
+        {"tag": "SF1GAS10CQ01", "kks": "SF1GAS10SN01", "label": "SiH4 캐비닛 누출 농도", "unit": "ppm", "normal": 0.1, "alarm_high": 2.5, "trip_high": 5.0, "deadband": 0.05, "max_slew": 2.0},
+        {"tag": "SF1FFU10CE01", "kks": "SF1FFU10FN01", "label": "FFU 뱅크 운전 전류", "unit": "A", "normal": 195.0, "alarm_low": 130.0, "deadband": 3.0, "max_slew": 80.0},
+        {"tag": "SF1EXH10CP01", "kks": "SF1EXH10DM01", "label": "산성 배기 닥트 음압", "unit": "Pa", "normal": 42.0, "alarm_low": 28.0, "trip_low": 15.0, "deadband": 1.0, "max_slew": 25.0},
+    ]
+    edges = [
+        {"from": "SF1FFU10CB01", "to": "SF1FFU10FN01", "medium": "power", "label": "FFU 380V 전원", "lag": [0.0, 0.2]},
+        {"from": "SF1GAS10SN01", "to": "SF1GAS10PN01", "medium": "signal", "label": "GMS 누출 인터록", "lag": [0.0, 0.5]},
+        {"from": "SF1GAS10PN01", "to": "SF1GAS10VV01", "medium": "signal", "label": "ESV 차단 신호", "lag": [0.2, 0.8]},
+        {"from": "SF1UPW10AP01", "to": "SF1UPW10TK01", "medium": "feedwater", "label": "초순수 RO 공급관", "lag": [0.5, 2.0]},
+        {"from": "SF1UPW10TK01", "to": "SF1PCW10AP01", "medium": "coolant", "label": "PCW 보충수 인입", "lag": [0.5, 2.0]},
+        {"from": "SF1PCW10AP01", "to": "SF1PCW20AA02", "medium": "coolant", "label": "PCW 토출 본관", "lag": [0.3, 1.5]},
+        {"from": "SF1PCW10AP01", "to": "SF1PCW20AA03", "medium": "coolant", "label": "PCW 바이패스관", "lag": [0.3, 1.5]},
+        {"from": "SF1PCW20AA02", "to": "SF1PCW10HX01", "medium": "coolant", "label": "노광기 냉각 루프", "lag": [1.5, 8.0], "flow_tag": "SF1PCW20CF01"},
+        {"from": "SF1PCW20AA03", "to": "SF1PCW10HX01", "medium": "coolant", "label": "우회 냉각수", "lag": [1.5, 8.0]},
+        {"from": "SF1FFU10FN01", "to": "SF1EXH10DM01", "medium": "smoke", "label": "클린룸 차압 배기", "lag": [1.0, 6.0]},
+        {"from": "SF1EXH10DM01", "to": "SF1EXH10FN01", "medium": "smoke", "label": "스크러버 덕트", "lag": [0.5, 2.0]},
+    ]
+    return {
+        "version": 1,
+        "as_of": "2026-11-04",
+        "note": "합성 반도체 팹 · 클린룸 유틸리티 원장 시드 (산업 도면 순위 6위). 실제 팹 설비가 아닙니다.",
+        "plant": {
+            "name": "Fab-1 클린룸 · 초순수 유틸리티 (합성)",
+            "kind": "6위 · 반도체 팹 · 클린룸 (SEMI UPW · PCW · GMS)",
+            "units": [{"code": "SF1", "label": "Fab-1 유틸리티동", "capacity_mw": 85}],
+            "domain": "semiconductor_fab",
+            "code_scheme": "semi",
+            "terms": {
+                "code": "SEMI 설비코드",
+                "procedure": "SOP",
+                "procedure_long": "팹 유틸리티 표준운영절차서(SOP)",
+                "change": "MOP",
+                "telemetry": "FMCS",
+                "control_room": "FMCS 중앙제어실",
+                "drawing": "팹 P&ID",
+                "site": "반도체 팹 클린룸",
+                "field_worker": "FAB 엔지니어",
+                "trip": "인터록 정지",
+                "supervisor": "FAB파트장",
+                "archive_prefix": "FMC",
+                "permit": "PTW · LOTO",
+                "bypass": "PCW 바이패스밸브",
+                "console_title": "반도체 팹 · 클린룸 FMCS 자율 관제 콘솔",
+                "kiosk_title": "UPW · PCW · 특수가스 현장 점검 단말",
+            },
+        },
+        "sectors": sectors,
+        "floors": FLOORS,
+        "drawings": drawings,
+        "equipment": equipment,
+        "sensors": sensors,
+        "edges": edges,
+        "connectors": add_connectors(equipment, edges),
+        "voting": [{"tag": "SF1UPW10CP01", "logic": "2oo3", "channels": ["A", "B", "C"], "tolerance": 0.4}],
+        "moc": [
+            {"moc_no": "MOP-2026-5104", "kks": "SF1PCW10AP01", "tag": "SF1PCW10CP01", "param": "alarm_high", "old": 5.8, "new": 6.4, "unit": "bar", "design_limit": 7.0, "approved_by": "FE-502", "approved_on": "2026-11-03", "status": "approved", "reason": "EUV 베이버 증설에 따른 PCW 순환펌프 토출 경보 상한 조정"}
+        ],
+        "personnel": [
+            {"id": "FE-501", "name": "김클린", "role": "FAB파트장", "authorized_sectors": ["*"]},
+            {"id": "FE-502", "name": "박반도", "role": "UPW·PCW 기술사", "authorized_sectors": ["upw_ro", "cleanroom_ffu", "pcw_chiller"]},
+            {"id": "FE-518", "name": "이특수", "role": "특수가스·스크러버 책임자", "authorized_sectors": ["specialty_gas", "scrubber_exhaust"]},
+            {"id": "FE-505", "name": "정엔지", "role": "FAB 엔지니어", "authorized_sectors": ["*"]},
+        ],
+        "aop": [
+            {"id": "SOP-501-PCW", "title": "노광기 PCW 냉각온도 급등 · 조절밸브 고착", "sectors": ["pcw_chiller"], "triggers": ["SF1PCW10CT01", "SF1PCW20CG02"], "steps": ["PCW 바이패스밸브를 열어 노광기 냉각 유량을 복구한다", "고착된 조절밸브 액추에이터를 점검한다"], "risk_actions": ["PCW 바이패스 개방"], "high_risk": True},
+            {"id": "SOP-502-UPW", "title": "UPW 고압 RO 펌프 압력 전송기 채널 편차", "sectors": ["upw_ro"], "triggers": ["SF1UPW10CP01"], "steps": ["채널 B/C와 현장 압력계 실측 비교 후 채널 A 격리"], "risk_actions": [], "high_risk": False},
+            {"id": "SOP-504-GAS", "title": "SiH4 특수가스 캐비닛 누출 경보 (고위험 인터록)", "sectors": ["specialty_gas"], "triggers": ["SF1GAS10CQ01"], "steps": ["즉시 FMCS 전구역 ESV 차단 및 질소 퍼지 개시"], "risk_actions": ["특수가스 ESV 강제 차단"], "high_risk": True},
+            {"id": "SOP-505-EXH", "title": "FFU 운전 전류 저하 · 스크러버 배기 음압 하락", "sectors": ["cleanroom_ffu", "scrubber_exhaust"], "triggers": ["SF1FFU10CE01", "SF1EXH10CP01"], "steps": ["예비 배기 송풍기 기동 및 산성 배기 댐퍼 개도 확인"], "risk_actions": [], "high_risk": False},
+            {"id": "SOP-COM-FLT", "title": "FMCS 계측 포인트 값 고정", "sectors": ["*"], "triggers": [], "steps": ["PLC I/O 카드 점검 및 예비 채널 전환"], "risk_actions": [], "high_risk": False, "role": "flatline"},
+            {"id": "SOP-COM-SPK", "title": "센서 루프 순간 스파이크 잡음", "sectors": ["*"], "triggers": [], "steps": ["전송기 실드 접지 확인"], "risk_actions": [], "high_risk": False, "role": "spike"},
+        ],
+        "a0_drawings": [],
+        "interlocks": [
+            {
+                "aop_id": "SOP-501-PCW",
+                "target": "SF1PCW20AA02",
+                "fault": "VALVE_STUCK_LOW",
+                "steps": [
+                    {"no": 1, "req_depth": -1, "kks": "SF1PCW10AP01", "check": {"kind": "below", "tag": "SF1PCW10CP01", "value": 6.6}, "text": "PCW 펌프 토출압 6.6 bar 이하 확인"},
+                    {"no": 2, "req_depth": 0, "kks": "SF1PCW20AA03", "check": {"kind": "at_least", "tag": "SF1PCW20CG03", "value": 50.0}, "text": "PCW 바이패스밸브 50% 이상 개방 확인"},
+                    {"no": 3, "req_depth": 0, "kks": "SF1PCW20AA02", "check": {"kind": "loto"}, "text": "유틸리티 LOTO 점검표 서명 확인"},
+                ],
+            }
+        ],
+        "symbol_legend": SYMBOL_LEGEND,
+        "history": [{"date": "2026-10-08", "drawing": "PCW-503-CHL", "kind": "revision", "rev": "Rev.5", "note": "노광기 베이버 PCW 루프 증설 개정"}],
+        "physics": {
+            "valve": "SF1PCW20AA02",
+            "bypass": "SF1PCW20AA03",
+            "tag_valve": "SF1PCW20CG02",
+            "tag_bypass": "SF1PCW20CG03",
+            "tag_flow": "SF1PCW20CF01",
+            "tag_pump": "SF1PCW10CP01",
+            "tag_hot": "SF1PCW10CT01",
+            "qd": 1450.0,
+            "u0": 0.78,
+            "kb": 0.42,
+            "p0": 4.8,
+            "p_gain": 1.1,
+            "t0": 21.5,
+            "tin": 12.0,
+            "m": 9500.0,
+            "advection_ms": 4000,
+            "shown": ["SF1PCW20CG02", "SF1PCW20CG03", "SF1PCW20CF01", "SF1PCW10CP01", "SF1PCW10CT01"],
+            "drift_tag": "SF1UPW10CP01",
+            "drift_bias": -4.2,
+        },
+    }
+
+
+def build_water_plant():
+    sectors = [
+        {"key": "intake_raw", "code": "Sector01Int", "building": "취수 펌프장", "label": "원수 취수 · 착수정", "kks": "WT1Z01", "drawing": "WTP-601-INT", "blurb": "원수 취수펌프 · 착수정 · 유량계 · 유입 제수밸브"},
+        {"key": "coag_sediment", "code": "Sector02Sed", "building": "응집 · 침전지", "label": "약품 혼화 · 침전지", "kks": "WT1Z02", "drawing": "WTP-602-SED", "blurb": "응집제 정량펌프 · 침전지 상등수 탁도계 · 슬러지 인발밸브"},
+        {"key": "membrane_ro", "code": "Sector03Mem", "building": "막여과(UF/RO)동", "label": "막여과 · 가압여과", "kks": "WT1Z03", "drawing": "WTP-603-MEM", "blurb": "UF/RO 가압 피드펌프 · 막 모듈 차압 조절 · 역세 바이패스밸브"},
+        {"key": "ozone_disinfect", "code": "Sector04Ozn", "building": "오존 · 소독동", "label": "고도정수(오존 · 염소)", "kks": "WT1Z04", "drawing": "WTP-604-OZN", "blurb": "오존 발생기 · 배오존 누출 감지기 · 활성탄 흡착지"},
+        {"key": "treated_supply", "code": "Sector05Sup", "building": "정수지 · 송수동", "label": "정수지 · 광역 송수펌프", "kks": "WT1Z05", "drawing": "WTP-605-SUP", "blurb": "광역 송수펌프 · 배수지 수위계 · 송수 압력 제어반"},
+    ]
+    drawings = [
+        {"id": "WTP-601-INT", "sector": "intake_raw", "title": "원수 취수펌프 · 착수정 계통도", "rev": "Rev.3", "issued": "2026-08-11", "signer": "FE-602", "ignore_zones": [[0.035, 0.895, 0.66, 0.975]]},
+        {"id": "WTP-602-SED", "sector": "coag_sediment", "title": "응집 · 침전 약품 주입 계통도", "rev": "Rev.2", "issued": "2026-07-24", "signer": "FE-602", "ignore_zones": [[0.035, 0.895, 0.66, 0.975]]},
+        {"id": "WTP-603-MEM", "sector": "membrane_ro", "title": "막여과(UF/RO) · 역세 순환 계통도", "rev": "Rev.4", "issued": "2026-09-30", "signer": "FE-602", "ignore_zones": [[0.035, 0.895, 0.66, 0.975]]},
+        {"id": "WTP-604-OZN", "sector": "ozone_disinfect", "title": "고도정수 오존 · 소독 감시 계통도", "rev": "Rev.3", "issued": "2026-08-29", "signer": "FE-618", "ignore_zones": [[0.035, 0.895, 0.66, 0.975]]},
+        {"id": "WTP-605-SUP", "sector": "treated_supply", "title": "정수지 · 광역 송수 펌프 계통도", "rev": "Rev.3", "issued": "2026-09-05", "signer": "FE-618", "ignore_zones": [[0.035, 0.895, 0.66, 0.975]]},
+    ]
+    raw_eq = [
+        ("WT1INT10AP01", "원수 주 취수펌프 P1", "intake_raw", "B1F", "WTP-601-INT", "pump"),
+        ("WT1INT20AP01", "원수 예비 취수펌프 P2", "intake_raw", "B1F", "WTP-601-INT", "pump"),
+        ("WT1INT10TK01", "원수 유입 착수정", "intake_raw", "OUT", "WTP-601-INT", "tank"),
+        ("WT1INT10VV01", "유입 제수 전동밸브", "intake_raw", "1F", "WTP-601-INT", "valve"),
+        ("WT1INT20VV01", "유출 조절 버터플라이밸브", "intake_raw", "1F", "WTP-601-INT", "valve"),
+        ("WT1INT10PN01", "취수장 현장 감시반", "intake_raw", "1F", "WTP-601-INT", "panel"),
+
+        ("WT1SED10TK01", "주 침전지 #1", "coag_sediment", "OUT", "WTP-602-SED", "tank"),
+        ("WT1SED20TK01", "약품 혼화 반응조", "coag_sediment", "1F", "WTP-602-SED", "tank"),
+        ("WT1SED10AP01", "응집제 PAC 정량펌프", "coag_sediment", "1F", "WTP-602-SED", "pump"),
+        ("WT1SED10VV01", "슬러지 인발 밸브", "coag_sediment", "B1F", "WTP-602-SED", "valve"),
+        ("WT1SED10MF01", "상등수 분배 헤더", "coag_sediment", "1F", "WTP-602-SED", "manifold"),
+        ("WT1SED10PN01", "탁도·pH 분석 제어반", "coag_sediment", "1F", "WTP-602-SED", "panel"),
+
+        ("WT1MEM10AP01", "UF 막여과 피드펌프", "membrane_ro", "1F", "WTP-603-MEM", "pump"),
+        ("WT1MEM20AA02", "UF 유량 조절밸브", "membrane_ro", "1F", "WTP-603-MEM", "valve"),
+        ("WT1MEM20AA03", "막역세 우회 순환밸브", "membrane_ro", "1F", "WTP-603-MEM", "valve"),
+        ("WT1MEM10HX01", "막세정 가온 열교환기", "membrane_ro", "1F", "WTP-603-MEM", "exchanger"),
+        ("WT1MEM10MF01", "UF 투과수 집합 헤더", "membrane_ro", "2F", "WTP-603-MEM", "manifold"),
+        ("WT1MEM20VV01", "RO 농축수 방류밸브", "membrane_ro", "B1F", "WTP-603-MEM", "valve"),
+
+        ("WT1OZN10GN01", "고도정수 오존 발생기", "ozone_disinfect", "1F", "WTP-604-OZN", "generator"),
+        ("WT1OZN10SN01", "배오존 접촉조 누출감지기", "ozone_disinfect", "1F", "WTP-604-OZN", "sensor"),
+        ("WT1OZN20SN01", "잔류염소 온라인 분석기", "ozone_disinfect", "1F", "WTP-604-OZN", "sensor"),
+        ("WT1OZN10TK01", "입상활성탄(BAC) 흡착조", "ozone_disinfect", "OUT", "WTP-604-OZN", "tank"),
+        ("WT1OZN10CB01", "오존 전원 인버터반", "ozone_disinfect", "1F", "WTP-604-OZN", "breaker"),
+        ("WT1OZN10PN01", "소독 인터록 경보반", "ozone_disinfect", "1F", "WTP-604-OZN", "alarm_panel"),
+
+        ("WT1SUP10AP01", "광역 송수 주펌프 P1", "treated_supply", "B1F", "WTP-605-SUP", "pump"),
+        ("WT1SUP20AP01", "광역 송수 예비펌프 P2", "treated_supply", "B1F", "WTP-605-SUP", "pump"),
+        ("WT1SUP10TK01", "배수지 정수 저장조", "treated_supply", "OUT", "WTP-605-SUP", "tank"),
+        ("WT1SUP10VV01", "송수 본관 수격방지밸브", "treated_supply", "B1F", "WTP-605-SUP", "valve"),
+        ("WT1SUP10CB01", "송수펌프 고압 차단기", "treated_supply", "1F", "WTP-605-SUP", "breaker"),
+        ("WT1SUP10PN01", "배수지 유량 제어반", "treated_supply", "1F", "WTP-605-SUP", "panel"),
+    ]
+    by_drw = {}
+    equipment = []
+    for kks, name, sec, flr, drw, kind in raw_eq:
+        i = by_drw.get(drw, 0)
+        by_drw[drw] = i + 1
+        equipment.append({"kks": kks, "name": name, "sector": sec, "floor": flr, "drawing": drw, "kind": kind, "bbox": BOXES[i]})
+
+    sensors = [
+        {"tag": "WT1MEM10CP01", "kks": "WT1MEM10AP01", "label": "UF 피드펌프 토출압", "unit": "bar", "normal": 5.4, "alarm_high": 6.6, "trip_high": 8.0, "deadband": 0.05, "max_slew": 2.0},
+        {"tag": "WT1MEM20CG02", "kks": "WT1MEM20AA02", "label": "UF 조절밸브 개도", "unit": "%", "normal": 78.0, "alarm_low": 45.0, "deadband": 0.5, "max_slew": 100.0},
+        {"tag": "WT1MEM20CF01", "kks": "WT1MEM20AA02", "label": "UF 여과 투과 유량", "unit": "m³/h", "normal": 1320.0, "alarm_low": 950.0, "deadband": 18.0, "max_slew": 650.0},
+        {"tag": "WT1MEM20CG03", "kks": "WT1MEM20AA03", "label": "역세 우회밸브 개도", "unit": "%", "normal": 0.0, "deadband": 0.5, "max_slew": 100.0},
+        {"tag": "WT1MEM10CT01", "kks": "WT1MEM10HX01", "label": "막세정 가온 열교환 온도", "unit": "°C", "normal": 22.0, "alarm_high": 29.0, "trip_high": 35.0, "deadband": 0.25, "max_slew": 4.5},
+        {"tag": "WT1INT10CP01", "kks": "WT1INT10AP01", "label": "원수 취수펌프 송수압", "unit": "bar", "normal": 4.1, "alarm_low": 2.9, "trip_low": 2.0, "deadband": 0.05, "max_slew": 1.5},
+        {"tag": "WT1SED10CQ01", "kks": "WT1SED10TK01", "label": "침전지 상등수 탁도", "unit": "NTU", "normal": 0.45, "alarm_high": 2.0, "trip_high": 4.0, "deadband": 0.05, "max_slew": 1.5},
+        {"tag": "WT1OZN10CQ01", "kks": "WT1OZN10SN01", "label": "배오존 접촉조 누출 농도", "unit": "ppm", "normal": 0.02, "alarm_high": 0.15, "trip_high": 0.40, "deadband": 0.01, "max_slew": 0.2},
+        {"tag": "WT1SUP10CE01", "kks": "WT1SUP10AP01", "label": "광역 송수펌프 전류", "unit": "A", "normal": 260.0, "alarm_low": 180.0, "deadband": 4.0, "max_slew": 110.0},
+        {"tag": "WT1SUP10CL01", "kks": "WT1SUP10TK01", "label": "배수지 정수 수위", "unit": "%", "normal": 84.0, "alarm_low": 60.0, "trip_low": 40.0, "deadband": 0.5, "max_slew": 8.0},
+    ]
+    edges = [
+        {"from": "WT1SUP10CB01", "to": "WT1SUP10AP01", "medium": "power", "label": "송수펌프 6.6kV 전원", "lag": [0.0, 0.2]},
+        {"from": "WT1OZN10SN01", "to": "WT1OZN10PN01", "medium": "signal", "label": "배오존 누출 경보", "lag": [0.0, 0.5]},
+        {"from": "WT1OZN10PN01", "to": "WT1OZN10GN01", "medium": "signal", "label": "오존 발생 차단 인터록", "lag": [0.2, 0.8]},
+        {"from": "WT1INT10AP01", "to": "WT1SED10TK01", "medium": "feedwater", "label": "원수 착수 도수관", "lag": [0.5, 2.5]},
+        {"from": "WT1SED10TK01", "to": "WT1MEM10AP01", "medium": "feedwater", "label": "침전수 여과 인입관", "lag": [0.5, 2.5]},
+        {"from": "WT1MEM10AP01", "to": "WT1MEM20AA02", "medium": "chilled_water", "label": "UF 피드 본관", "lag": [0.3, 1.5]},
+        {"from": "WT1MEM10AP01", "to": "WT1MEM20AA03", "medium": "chilled_water", "label": "역세 우회관", "lag": [0.3, 1.5]},
+        {"from": "WT1MEM20AA02", "to": "WT1MEM10HX01", "medium": "chilled_water", "label": "막세정·여과 루프", "lag": [1.5, 8.0], "flow_tag": "WT1MEM20CF01"},
+        {"from": "WT1MEM20AA03", "to": "WT1MEM10HX01", "medium": "chilled_water", "label": "우회 세정수", "lag": [1.5, 8.0]},
+        {"from": "WT1SUP10AP01", "to": "WT1SUP10TK01", "medium": "condenser_water", "label": "정수지 광역 송수관", "lag": [1.0, 6.0]},
+    ]
+    return {
+        "version": 1,
+        "as_of": "2026-11-04",
+        "note": "합성 정수 · 폐수 수처리 플랜트 원장 시드 (산업 도면 순위 7위). 실제 정수장이 아닙니다.",
+        "plant": {
+            "name": "제1광역 고도정수 · 폐수처리장 (합성)",
+            "kind": "7위 · 정수 · 폐수 수처리 (ISA · UF/RO · 오존)",
+            "units": [{"code": "WT1", "label": "제1정수장", "capacity_mw": 30}],
+            "domain": "water_plant",
+            "code_scheme": "water",
+            "terms": {
+                "code": "수처리 ISA 코드",
+                "procedure": "SOP",
+                "procedure_long": "수처리 비상대응절차서(SOP)",
+                "change": "MOP",
+                "telemetry": "수운영 SCADA",
+                "control_room": "수운영 중앙제어실",
+                "drawing": "수처리 P&ID",
+                "site": "광역 정수장",
+                "field_worker": "수처리 운영원",
+                "trip": "설비 정지",
+                "supervisor": "수운영팀장",
+                "archive_prefix": "WTP",
+                "permit": "PTW · LOTO",
+                "bypass": "역세 우회밸브",
+                "console_title": "정수 · 폐수 수처리 SCADA 자율 관제 콘솔",
+                "kiosk_title": "취수 · 막여과 · 오존 현장 점검 단말",
+            },
+        },
+        "sectors": sectors,
+        "floors": FLOORS,
+        "drawings": drawings,
+        "equipment": equipment,
+        "sensors": sensors,
+        "edges": edges,
+        "connectors": add_connectors(equipment, edges),
+        "voting": [{"tag": "WT1INT10CP01", "logic": "2oo3", "channels": ["A", "B", "C"], "tolerance": 0.4}],
+        "moc": [
+            {"moc_no": "MOP-2026-6104", "kks": "WT1MEM10AP01", "tag": "WT1MEM10CP01", "param": "alarm_high", "old": 6.6, "new": 7.2, "unit": "bar", "design_limit": 8.0, "approved_by": "FE-602", "approved_on": "2026-11-03", "status": "approved", "reason": "UF 막 모듈 증설에 따른 피드펌프 토출 경보 상한 조정"}
+        ],
+        "personnel": [
+            {"id": "WT-601", "name": "강맑은", "role": "수운영팀장", "authorized_sectors": ["*"]},
+            {"id": "FE-602", "name": "한정수", "role": "상하수도 기술사", "authorized_sectors": ["intake_raw", "coag_sediment", "membrane_ro"]},
+            {"id": "FE-618", "name": "조오존", "role": "수질환경 기사", "authorized_sectors": ["ozone_disinfect", "treated_supply"]},
+            {"id": "FE-605", "name": "송여과", "role": "수처리 운영원", "authorized_sectors": ["*"]},
+        ],
+        "aop": [
+            {"id": "SOP-601-MEM", "title": "막세정 열교환 온도 상승 · UF 유량조절밸브 고착", "sectors": ["membrane_ro"], "triggers": ["WT1MEM10CT01", "WT1MEM20CG02"], "steps": ["역세 우회밸브를 열어 여과 유량을 복구한다", "고착된 조절밸브 개도 구동기 점검"], "risk_actions": ["역세 우회밸브 개방"], "high_risk": True},
+            {"id": "SOP-602-INT", "title": "원수 취수펌프 송수압 전송기 채널 편차", "sectors": ["intake_raw"], "triggers": ["WT1INT10CP01"], "steps": ["현장 아날로그 압력계 대조 후 채널 A 격리"], "risk_actions": [], "high_risk": False},
+            {"id": "SOP-604-OZN", "title": "오존 접촉조 배오존 누출 경보 (고위험 차단)", "sectors": ["ozone_disinfect"], "triggers": ["WT1OZN10CQ01"], "steps": ["즉시 오존 발생기 전원 차단 및 배오존 파괴장치 가동"], "risk_actions": ["오존 발생기 강제 정지"], "high_risk": True},
+            {"id": "SOP-605-SUP", "title": "광역 송수펌프 전류 저하 · 배수지 수위 하락", "sectors": ["treated_supply"], "triggers": ["WT1SUP10CE01", "WT1SUP10CL01"], "steps": ["예비 송수펌프 P2 병렬 기동 및 수격방지밸브 확인"], "risk_actions": [], "high_risk": False},
+            {"id": "SOP-COM-FLT", "title": "SCADA 현장 포인트 값 고정", "sectors": ["*"], "triggers": [], "steps": ["RTU 계측 보드 점검 및 예비 채널 전환"], "risk_actions": [], "high_risk": False, "role": "flatline"},
+            {"id": "SOP-COM-SPK", "title": "계측 루프 순간 스파이크 잡음", "sectors": ["*"], "triggers": [], "steps": ["전송기 절연 및 접지 확인"], "risk_actions": [], "high_risk": False, "role": "spike"},
+        ],
+        "a0_drawings": [],
+        "interlocks": [
+            {
+                "aop_id": "SOP-601-MEM",
+                "target": "WT1MEM20AA02",
+                "fault": "VALVE_STUCK_LOW",
+                "steps": [
+                    {"no": 1, "req_depth": -1, "kks": "WT1MEM10AP01", "check": {"kind": "below", "tag": "WT1MEM10CP01", "value": 7.4}, "text": "UF 피드펌프 토출압 7.4 bar 이하 확인"},
+                    {"no": 2, "req_depth": 0, "kks": "WT1MEM20AA03", "check": {"kind": "at_least", "tag": "WT1MEM20CG03", "value": 50.0}, "text": "역세 우회밸브 50% 이상 개방 확인"},
+                    {"no": 3, "req_depth": 0, "kks": "WT1MEM20AA02", "check": {"kind": "loto"}, "text": "수처리 차단 LOTO 점검표 서명 확인"},
+                ],
+            }
+        ],
+        "symbol_legend": SYMBOL_LEGEND,
+        "history": [{"date": "2026-09-30", "drawing": "WTP-603-MEM", "kind": "revision", "rev": "Rev.4", "note": "UF 막여과 · 역세 순환밸브 개정"}],
+        "physics": {
+            "valve": "WT1MEM20AA02",
+            "bypass": "WT1MEM20AA03",
+            "tag_valve": "WT1MEM20CG02",
+            "tag_bypass": "WT1MEM20CG03",
+            "tag_flow": "WT1MEM20CF01",
+            "tag_pump": "WT1MEM10CP01",
+            "tag_hot": "WT1MEM10CT01",
+            "qd": 1320.0,
+            "u0": 0.78,
+            "kb": 0.42,
+            "p0": 5.4,
+            "p_gain": 1.1,
+            "t0": 22.0,
+            "tin": 12.0,
+            "m": 9800.0,
+            "advection_ms": 4000,
+            "shown": ["WT1MEM20CG02", "WT1MEM20CG03", "WT1MEM20CF01", "WT1MEM10CP01", "WT1MEM10CT01"],
+            "drift_tag": "WT1INT10CP01",
+            "drift_bias": -2.4,
+        },
+    }
+
+
 def main():
     targets = {
         "building_mep_db.json": build_building_mep(),
         "electrical_db.json": build_electrical(),
         "fire_safety_db.json": build_fire_safety(),
+        "semiconductor_fab_db.json": build_semiconductor_fab(),
+        "water_plant_db.json": build_water_plant(),
     }
     for fname, data in targets.items():
         eq_kinds = {e["kind"] for e in data["equipment"]}

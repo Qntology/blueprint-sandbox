@@ -15,18 +15,18 @@ export async function invoke<T>(cmd: string, args?: Record<string, unknown>): Pr
     const r = await rawInvoke<T>(cmd, args);
     if (RAW.has(cmd)) return r;
     audit(r);
-    if (getLang() !== "en") return r;
+    if (getLang() === "ko") return r;
     const out = translateDeep(r);
     for (const k of KEEP[cmd] ?? []) (out as Record<string, unknown>)[k] = (r as Record<string, unknown>)[k];
     return out;
   } catch (e) {
-    throw getLang() === "en" ? translateText(String(e)) : e;
+    throw getLang() !== "ko" ? translateText(String(e)) : e;
   }
 }
 
 export function listen<T>(event: string, handler: EventCallback<T>): Promise<UnlistenFn> {
   return rawListen<T>(event, (e) => {
     audit(e.payload);
-    handler(getLang() === "en" ? { ...e, payload: translateDeep(e.payload) } : e);
+    handler(getLang() !== "ko" ? { ...e, payload: translateDeep(e.payload) } : e);
   });
 }

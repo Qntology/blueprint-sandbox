@@ -25,6 +25,7 @@ pub struct Runtime {
 
 /// 장치를 고르고 모델을 엽니다. 가중치는 쓸 때 단계별로 올라옵니다.
 pub fn open() -> Result<Runtime> {
+    super::init();
     let device = accel::select_device()?;
     let backend = accel::backend_name(&device);
     prepare::ensure_all(&models_dir(), &mut |m| eprintln!("{m}"))?;
@@ -39,4 +40,30 @@ pub fn open() -> Result<Runtime> {
     // 다국어 · 저신뢰 조각은 같은 Zoro-1 의 비전으로 다시 읽을 수 있습니다 (`BLUEPRINT_VLM`, 기본 꺼짐).
     let reader = Arc::new(DocumentReader::open(&models_dir(), residency)?.with_vlm(Arc::clone(&writer.0), VlmFallback::from_env()));
     Ok(Runtime { backend, device, model, writer, reader })
+}
+
+/// 출력 투영 잘라 두기(`trim`)의 발전소 · AI 데이터센터 도메인 말뭉치.
+pub fn domain_corpus(multilingual: bool) -> Vec<String> {
+    use crate::domain::DomainMode;
+    let mut texts: Vec<&str> = Vec::new();
+    for mode in [DomainMode::PowerPlant, DomainMode::AiDataCenter] {
+        texts.push(mode.seed_json());
+        texts.push(mode.scenarios_json());
+    }
+    if multilingual {
+        texts.push(include_str!("../search/lexicon_ml.json"));
+        texts.push(include_str!("../../fixtures/search_ml/synthetic_db.en.json"));
+        texts.push(include_str!("../../fixtures/search_ml/synthetic_db.ja.json"));
+        texts.push(include_str!("../../fixtures/search_ml/synthetic_db.de.json"));
+        texts.push(include_str!("../../../app/src/i18n/en.json"));
+    }
+    let mut out = pyramid::domain_corpus(&texts);
+    if multilingual {
+        for mode in [DomainMode::PowerPlant, DomainMode::AiDataCenter] {
+            out.push(crate::i18n::drafting_system_en(mode).to_string());
+        }
+        out.push(crate::domain::Terms::default().drafting_system());
+        out.push(super::pointer::SYSTEM_PROMPT.to_string());
+    }
+    out
 }
