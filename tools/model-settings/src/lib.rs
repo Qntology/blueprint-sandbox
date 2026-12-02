@@ -453,16 +453,32 @@ pub fn import_dir(from: &Path, name: &str) -> Result<ImportReport> {
     let mut report = ImportReport::default();
 
     if matches!(entry.name, ZORO_MODEL | GRAVITY_OCR_MODEL | GRAVITY_OCR_BASE_MODEL) {
-        // 1. 런타임 파일 (active.json 이 가리키는 GGUF · mmproj + tokenizer · jev_head) — active.json 은 맨 마지막
+        // 1. 런타임 파일 (active.json 이 가리키는 GGUF · mmproj · sidecar + pyramid/bonsai/nvidia + tokenizer · jev_head) — active.json 은 맨 마지막
         if runtime_ready(&from, entry) {
             if let Ok(raw) = fs::read_to_string(from.join("active.json")) {
                 if let Ok(rec) = serde_json::from_str::<serde_json::Value>(&raw) {
-                    if let Some(f) = rec["file"].as_str() {
-                        bring(&from, &to, f, &mut report)?;
+                    fn collect_refs<'a>(
+                        slot: &'a serde_json::Value,
+                        out: &mut std::collections::BTreeSet<&'a str>,
+                    ) {
+                        for key in ["file", "mmproj", "sidecar", "sidecar_nvfp8"] {
+                            if let Some(p) = slot.get(key).and_then(|v| v.as_str()) {
+                                out.insert(p);
+                            }
+                        }
                     }
-                    if let Some(mm) = rec["mmproj"].as_str() {
-                        if from.join(mm).exists() {
-                            bring(&from, &to, mm, &mut report)?;
+                    let mut refs = std::collections::BTreeSet::<&str>::new();
+                    collect_refs(&rec, &mut refs);
+                    collect_refs(&rec["pyramid"], &mut refs);
+                    collect_refs(&rec["bonsai"], &mut refs);
+                    if let Some(nvidia) = rec.get("nvidia").and_then(|v| v.as_object()) {
+                        for tier in nvidia.values() {
+                            collect_refs(tier, &mut refs);
+                        }
+                    }
+                    for rel in refs {
+                        if from.join(rel).exists() {
+                            bring(&from, &to, rel, &mut report)?;
                         }
                     }
                 }
@@ -757,5 +773,77 @@ mod tests {
         import_from(&t.source, "zoro").unwrap();
         delete_model("zoro").unwrap();
         assert!(installed(&t.source.join("zoro"), entry("zoro").unwrap()));
+    }
+
+    #[test]
+    fn import_dir_copies_pyramid_bonsai_and_nvidia_sidecars() {
+        let t = TempModels::new("nv-sidecars");
+        let src = t.source.join(GRAVITY_OCR_BASE_MODEL);
+        fill_runtime(&src, GRAVITY_OCR_BASE_MODEL);
+        for rel in [
+            "GravityOCR-pyramid.gguf",
+            "mmproj-GravityOCR-pyramid.gguf",
+            "GravityOCR-bonsai.gguf",
+            "GravityOCR-sidecar-bf16.safetensors",
+            "GravityOCR-nvfp8.gguf",
+            "GravityOCR-nvfp8.safetensors",
+            "GravityOCR-nvfp4.gguf",
+            "GravityOCR-nvfp4.safetensors",
+        ] {
+            fs::write(src.join(rel), format!("data {rel}")).unwrap();
+        }
+        fs::write(
+            src.join("active.json"),
+            serde_json::json!({
+                "model": GRAVITY_OCR_BASE_MODEL,
+                "active": "q8",
+                "file": format!("{GRAVITY_OCR_BASE_MODEL}-q8.gguf"),
+                "mmproj": format!("mmproj-{GRAVITY_OCR_BASE_MODEL}-bf16.gguf"),
+                "pyramid": {
+                    "plan": "vision-q8+head",
+                    "file": "GravityOCR-pyramid.gguf",
+                    "mmproj": "mmproj-GravityOCR-pyramid.gguf",
+                    "recipe": 5
+                },
+                "bonsai": {
+                    "plan": "bonsai-text+head",
+                    "file": "GravityOCR-bonsai.gguf",
+                    "mmproj": "mmproj-GravityOCR-pyramid.gguf",
+                    "sidecar": "GravityOCR-sidecar-bf16.safetensors"
+                },
+                "nvidia": {
+                    "nvfp8": {
+                        "plan": "gocr-nvfp8",
+                        "file": "GravityOCR-nvfp8.gguf",
+                        "mmproj": "mmproj-GravityOCR-pyramid.gguf",
+                        "sidecar": "GravityOCR-nvfp8.safetensors"
+                    },
+                    "nvfp4": {
+                        "plan": "gocr-nvfp4",
+                        "file": "GravityOCR-nvfp4.gguf",
+                        "mmproj": "mmproj-GravityOCR-pyramid.gguf",
+                        "sidecar": "GravityOCR-nvfp4.safetensors"
+                    }
+                }
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let report = import_from(&t.source, GRAVITY_OCR_BASE_MODEL).unwrap();
+        let dst = t.path().join(GRAVITY_OCR_BASE_MODEL);
+        for rel in [
+            "GravityOCR-pyramid.gguf",
+            "mmproj-GravityOCR-pyramid.gguf",
+            "GravityOCR-bonsai.gguf",
+            "GravityOCR-sidecar-bf16.safetensors",
+            "GravityOCR-nvfp8.gguf",
+            "GravityOCR-nvfp8.safetensors",
+            "GravityOCR-nvfp4.gguf",
+            "GravityOCR-nvfp4.safetensors",
+        ] {
+            assert!(dst.join(rel).exists(), "missing imported {rel}");
+            assert!(report.linked.contains(&rel.to_string()), "expected linked {rel} in {report:?}");
+        }
     }
 }
