@@ -11,7 +11,8 @@
 use anyhow::{bail, Result};
 use serde::{Serialize, Serializer};
 
-use crate::decision::{DecisionModel, DecisionTask, Fact};
+use crate::ai::fisher_stem::SubbandEnergySummary;
+use crate::decision::{DecisionModel, DecisionTask, Fact, MultimodalEvidence, ScoredDecision};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Verdict {
@@ -186,6 +187,10 @@ impl Judgement {
     }
 }
 
+fn is_false(v: &bool) -> bool {
+    !*v
+}
+
 /// 모델에 물은 질문 하나와 답 (Stage 4 상세 화면 · SDS 블랙박스에 남깁니다)
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Asked {
@@ -193,6 +198,8 @@ pub struct Asked {
     pub facts: Vec<(String, String)>,
     pub options: Vec<Verdict>,
     pub probabilities: Vec<f32>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub multimodal_used: bool,
 }
 
 /// 판정 결과와 모델에 물은 기록
@@ -202,17 +209,93 @@ pub struct Decided {
     /// 축(기준) 이름과 규칙 쪽 확률
     pub axes: Vec<(String, f32)>,
     pub asked: Vec<Asked>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub multimodal_used: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_summary: Option<SubbandEnergySummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vision_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anomaly_score: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spectral_residual: Option<f32>,
+}
+
+#[derive(Default)]
+struct MmMeta {
+    multimodal_used: bool,
+    audio_summary: Option<SubbandEnergySummary>,
+    audio_sha256: Option<String>,
+    vision_sha256: Option<String>,
+    anomaly_score: Option<f32>,
+    spectral_residual: Option<f32>,
+}
+
+impl MmMeta {
+    fn from_evidence(ev: Option<&MultimodalEvidence>) -> Self {
+        Self {
+            multimodal_used: false,
+            audio_summary: ev.and_then(|e| e.audio_summary.clone()),
+            audio_sha256: ev.and_then(|e| e.audio_sha256.clone()),
+            vision_sha256: ev.and_then(|e| e.vision_sha256.clone()),
+            anomaly_score: ev.and_then(|e| e.anomaly_score),
+            spectral_residual: ev.and_then(|e| e.spectral_residual),
+        }
+    }
+
+    fn merge_from(&mut self, scored: &ScoredDecision) {
+        self.multimodal_used |= scored.multimodal_used;
+        if self.audio_summary.is_none() {
+            self.audio_summary = scored.audio_summary.clone();
+        }
+        if self.audio_sha256.is_none() {
+            self.audio_sha256 = scored.audio_sha256.clone();
+        }
+        if self.vision_sha256.is_none() {
+            self.vision_sha256 = scored.vision_sha256.clone();
+        }
+        if self.anomaly_score.is_none() {
+            self.anomaly_score = scored.anomaly_score;
+        }
+        if self.spectral_residual.is_none() {
+            self.spectral_residual = scored.spectral_residual;
+        }
+    }
+
+    fn into_decided(self, judgement: Judgement, axes: Vec<(String, f32)>, asked: Vec<Asked>) -> Decided {
+        Decided {
+            judgement,
+            axes,
+            asked,
+            multimodal_used: self.multimodal_used,
+            audio_summary: self.audio_summary,
+            audio_sha256: self.audio_sha256,
+            vision_sha256: self.vision_sha256,
+            anomaly_score: self.anomaly_score,
+            spectral_residual: self.spectral_residual,
+        }
+    }
 }
 
 impl Decided {
-    fn rule_only(rule: Verdict, asked: Vec<Asked>) -> Self {
-        Self { judgement: Judgement::by_rule(rule), axes: Vec::new(), asked }
+    fn rule_only(rule: Verdict, asked: Vec<Asked>, meta: MmMeta) -> Self {
+        meta.into_decided(Judgement::by_rule(rule), Vec::new(), asked)
     }
 }
 
 /// 모델의 답 `(가장 높은 선택지, 합이 1 인 확률)`. 모델이 쓸 수 없는 값을 내면 None 입니다.
-fn ask(task: &DecisionTask, model: &dyn DecisionModel, asked: &mut Vec<Asked>) -> Result<Option<(usize, Vec<f32>)>> {
-    let probs = model.probabilities(task)?;
+fn ask_with_evidence(
+    task: &DecisionTask,
+    model: &dyn DecisionModel,
+    evidence: Option<&MultimodalEvidence>,
+    asked: &mut Vec<Asked>,
+    meta: &mut MmMeta,
+) -> Result<Option<(usize, Vec<f32>)>> {
+    let scored = model.probabilities_multimodal(task, evidence)?;
+    meta.merge_from(&scored);
+    let probs = scored.probs;
     if probs.len() != task.options.len() {
         bail!("모델 확률 {}개가 선택지 {}개와 다릅니다", probs.len(), task.options.len());
     }
@@ -226,6 +309,7 @@ fn ask(task: &DecisionTask, model: &dyn DecisionModel, asked: &mut Vec<Asked>) -
         facts: task.facts.iter().map(|f| (f.key.clone(), f.value.clone())).collect(),
         options: task.options.clone(),
         probabilities: normalized.clone(),
+        multimodal_used: scored.multimodal_used,
     });
     let pick = normalized.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, _)| i);
     Ok(pick.map(|i| (i, normalized)))
@@ -238,11 +322,24 @@ pub fn judge(rule: Verdict, task: &DecisionTask, model: Option<&dyn DecisionMode
 
 /// [`judge`] 와 같고, 물은 기록을 함께 돌려줍니다.
 pub fn decide(rule: Verdict, task: &DecisionTask, model: Option<&dyn DecisionModel>) -> Result<Decided> {
+    decide_with_evidence(rule, task, model, None)
+}
+
+/// 비전 · 음향/진동 근거를 함께 전달해 판정합니다.
+pub fn decide_with_evidence(
+    rule: Verdict,
+    task: &DecisionTask,
+    model: Option<&dyn DecisionModel>,
+    evidence: Option<&MultimodalEvidence>,
+) -> Result<Decided> {
     let mut asked = Vec::new();
-    let Some(model) = model else { return Ok(Decided::rule_only(rule, asked)) };
-    let Some((pick, probs)) = ask(task, model, &mut asked)? else { return Ok(Decided::rule_only(rule, asked)) };
+    let mut meta = MmMeta::from_evidence(evidence);
+    let Some(model) = model else { return Ok(Decided::rule_only(rule, asked, meta)) };
+    let Some((pick, probs)) = ask_with_evidence(task, model, evidence, &mut asked, &mut meta)? else {
+        return Ok(Decided::rule_only(rule, asked, meta));
+    };
     let confidence = (task.options[pick] == rule).then(|| probs[pick]);
-    Ok(Decided { judgement: Judgement { verdict: rule, confidence }, axes: Vec::new(), asked })
+    Ok(meta.into_decided(Judgement { verdict: rule, confidence }, Vec::new(), asked))
 }
 
 /// 유리한 판정의 확신도를 기준별로 따로 물어 정합니다 (zoro-gravity 와 같은 방식).
@@ -250,26 +347,43 @@ pub fn decide(rule: Verdict, task: &DecisionTask, model: Option<&dyn DecisionMod
 /// 전체 질문에서 모델도 유리한 쪽을 골랐는지 보고, 기준마다 `(유리, 불리)` 두 선택지로 다시 물어 가장 낮은 확률을 확신도로 씁니다.
 /// 어느 기준에서든 불리한 쪽이 앞서면 확신도는 None 입니다. 불리하거나 절차인 판정은 [`decide`] 와 같습니다.
 pub fn judge_by_criteria(rule: Verdict, task: &DecisionTask, pair: (Verdict, Verdict), criteria: &[&str], model: Option<&dyn DecisionModel>) -> Result<Decided> {
+    judge_by_criteria_with_evidence(rule, task, pair, criteria, model, None)
+}
+
+/// 비전 · 음향/진동 근거를 포함해 기준별 분할 질문을 수행합니다.
+pub fn judge_by_criteria_with_evidence(
+    rule: Verdict,
+    task: &DecisionTask,
+    pair: (Verdict, Verdict),
+    criteria: &[&str],
+    model: Option<&dyn DecisionModel>,
+    evidence: Option<&MultimodalEvidence>,
+) -> Result<Decided> {
     let mut asked = Vec::new();
-    let Some(model) = model else { return Ok(Decided::rule_only(rule, asked)) };
+    let mut meta = MmMeta::from_evidence(evidence);
+    let Some(model) = model else { return Ok(Decided::rule_only(rule, asked, meta)) };
     if rule.class() != OutcomeClass::Favorable {
-        return decide(rule, task, Some(model));
+        return decide_with_evidence(rule, task, Some(model), evidence);
     }
-    let Some((pick, _)) = ask(task, model, &mut asked)? else { return Ok(Decided::rule_only(rule, asked)) };
+    let Some((pick, _)) = ask_with_evidence(task, model, evidence, &mut asked, &mut meta)? else {
+        return Ok(Decided::rule_only(rule, asked, meta));
+    };
     if task.options[pick].class() != OutcomeClass::Favorable {
-        return Ok(Decided::rule_only(rule, asked));
+        return Ok(Decided::rule_only(rule, asked, meta));
     }
     let mut axes = Vec::new();
     for criterion in criteria {
         let question = DecisionTask { title: format!("{} 중 {criterion} 만 판단", task.title), facts: task.facts.clone(), options: vec![pair.0, pair.1] };
-        let Some((pick, probs)) = ask(&question, model, &mut asked)? else { return Ok(Decided::rule_only(rule, asked)) };
+        let Some((pick, probs)) = ask_with_evidence(&question, model, evidence, &mut asked, &mut meta)? else {
+            return Ok(Decided::rule_only(rule, asked, meta));
+        };
         axes.push((criterion.to_string(), probs[0]));
         if pick != 0 {
-            return Ok(Decided { judgement: Judgement::by_rule(rule), axes, asked });
+            return Ok(meta.into_decided(Judgement::by_rule(rule), axes, asked));
         }
     }
     let lowest = axes.iter().map(|(_, p)| *p).fold(1.0f32, f32::min);
-    Ok(Decided { judgement: Judgement { verdict: rule, confidence: Some(lowest) }, axes, asked })
+    Ok(meta.into_decided(Judgement { verdict: rule, confidence: Some(lowest) }, axes, asked))
 }
 
 /// SDS 직교 분할 질의의 축 하나: 이름과 그 축에서만 보여 줄 사실
@@ -284,19 +398,36 @@ pub struct Axis {
 /// 판정은 규칙이 정하고, 축 확률은 모두 기록합니다. 전체 질문이나 어느 축에서든 반대 쪽이 앞서면 확신도는 None 입니다.
 /// 불리한 판정(원인 지목 · 고위험)도 축을 묻습니다. 자동 확정은 하지 않지만 교대감독이 볼 근거와 블랙박스 기록이 됩니다.
 pub fn judge_by_axes(rule: Verdict, task: &DecisionTask, counter: Verdict, axes: &[Axis], model: Option<&dyn DecisionModel>) -> Result<Decided> {
+    judge_by_axes_with_evidence(rule, task, counter, axes, model, None)
+}
+
+/// 비전 · 음향/진동 근거를 포함해 SDS 직교 분할 질의를 수행합니다.
+pub fn judge_by_axes_with_evidence(
+    rule: Verdict,
+    task: &DecisionTask,
+    counter: Verdict,
+    axes: &[Axis],
+    model: Option<&dyn DecisionModel>,
+    evidence: Option<&MultimodalEvidence>,
+) -> Result<Decided> {
     let mut asked = Vec::new();
-    let Some(model) = model else { return Ok(Decided::rule_only(rule, asked)) };
-    let Some((pick, _)) = ask(task, model, &mut asked)? else { return Ok(Decided::rule_only(rule, asked)) };
+    let mut meta = MmMeta::from_evidence(evidence);
+    let Some(model) = model else { return Ok(Decided::rule_only(rule, asked, meta)) };
+    let Some((pick, _)) = ask_with_evidence(task, model, evidence, &mut asked, &mut meta)? else {
+        return Ok(Decided::rule_only(rule, asked, meta));
+    };
     let mut agree = task.options[pick] == rule;
     let mut probs = Vec::new();
     for axis in axes {
         let question = DecisionTask { title: format!("{} 중 {} 만 판단", task.title, axis.name), facts: axis.facts.clone(), options: vec![rule, counter] };
-        let Some((pick, p)) = ask(&question, model, &mut asked)? else { return Ok(Decided::rule_only(rule, asked)) };
+        let Some((pick, p)) = ask_with_evidence(&question, model, evidence, &mut asked, &mut meta)? else {
+            return Ok(Decided::rule_only(rule, asked, meta));
+        };
         probs.push((axis.name.clone(), p[0]));
         agree &= pick == 0;
     }
     let lowest = probs.iter().map(|(_, p)| *p).fold(1.0f32, f32::min);
-    Ok(Decided { judgement: Judgement { verdict: rule, confidence: agree.then_some(lowest) }, axes: probs, asked })
+    Ok(meta.into_decided(Judgement { verdict: rule, confidence: agree.then_some(lowest) }, probs, asked))
 }
 
 #[cfg(test)]

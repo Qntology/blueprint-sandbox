@@ -44,6 +44,13 @@ interface PhysicsStatus {
   mitigation: Mitigation | null;
   proposed_t: number | null;
   peak_sh: number;
+  acoustic?: {
+    regime: string;
+    summary: { sample_rate: number; peak_freq_hz: number; ultrasound_ratio: number; rms: number };
+    anomaly_score: number | null;
+    spectral_residual: number | null;
+    audio_sha256: string;
+  } | null;
   note: string | null;
 }
 
@@ -149,6 +156,16 @@ export function PhysicsPanel({ plant, supervisor, automation, onOpenIncident }: 
               </span>
             ))}
           </div>
+          {st?.acoustic && (
+            <p className="callout">
+              🔊 {t("실시간 음향 · 초음파", "Live acoustic · ultrasound")}: <b className="mono">{st.acoustic.regime}</b> · {t("고주파(>8kHz)", "HF(>8kHz)")}{" "}
+              {(st.acoustic.summary.ultrasound_ratio * 100).toFixed(1)}% · {t("정점", "peak")} {st.acoustic.summary.peak_freq_hz.toFixed(0)} Hz
+              {st.acoustic.anomaly_score != null && <> · anomaly {st.acoustic.anomaly_score.toFixed(3)}</>}
+              {st.acoustic.spectral_residual != null && <> · residual {st.acoustic.spectral_residual.toFixed(3)}</>}
+              {" · "}
+              <span className="mono">{st.acoustic.audio_sha256.slice(0, 12)}</span>
+            </p>
+          )}
         </section>
         <section>
           <h4>{t("[SDS 속성 트래킹 로그]", "[SDS attribute tracking log]")}</h4>

@@ -65,9 +65,24 @@ fn trim(img: &RgbImage) -> RgbImage {
 }
 
 fn main() -> Result<()> {
-    let all: Vec<String> = std::env::args().skip(1).collect();
-    let (no_gocr, no_zoro) = (all.iter().any(|a| a == "--no-gocr"), all.iter().any(|a| a == "--no-zoro"));
-    let args: Vec<String> = all.into_iter().filter(|a| !a.starts_with("--")).collect();
+    let mut no_gocr = false;
+    let mut no_zoro = false;
+    let mut gocr_model = String::from("GravityOCR-KO");
+    let mut args: Vec<String> = Vec::new();
+    let mut it = std::env::args().skip(1);
+    while let Some(a) = it.next() {
+        if a == "--no-gocr" {
+            no_gocr = true;
+        } else if a == "--no-zoro" {
+            no_zoro = true;
+        } else if a == "--gocr-model" {
+            gocr_model = it.next().context("--gocr-model requires a model name")?;
+        } else if let Some(val) = a.strip_prefix("--gocr-model=") {
+            gocr_model = val.to_string();
+        } else if !a.starts_with("--") {
+            args.push(a);
+        }
+    }
     let dir = PathBuf::from(args.first().cloned().unwrap_or_else(|| "out/ml_crops".into()));
     let out = PathBuf::from(args.get(1).cloned().unwrap_or_else(|| "out/ml_ocr_eval.json".into()));
     let list: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(dir.join("crops.json")).context("crops.json (scripts/gen_ml_crops.py)")?)?;
@@ -91,7 +106,7 @@ fn main() -> Result<()> {
     let doc_lang = |text: &str| -> String { Langs::decisive(text).unwrap_or_else(Langs::all).label() };
 
     if !no_gocr {
-        let gocr = open_gocr(&model_dir("GravityOCR-KO"), res.clone(), 512, Strategy::Speculative { early_exit: Some(EARLY_EXIT) })?;
+        let gocr = open_gocr(&model_dir(&gocr_model), res.clone(), 512, Strategy::Speculative { early_exit: Some(EARLY_EXIT) })?;
         let inputs: Vec<GocrInput> = images.iter().map(|im| Ok(GocrInput::text(gocr_prepare(im, 14, 2)?))).collect::<Result<_>>()?;
         let t = Instant::now();
         let mut total = 0usize;

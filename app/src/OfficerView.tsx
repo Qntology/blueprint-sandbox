@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlarmQueue } from "./AlarmQueue";
-import { chooseLang, useLang, useLanguageSync, useT, type Lang } from "./i18n";
+import { chooseLang, useLang, useLanguageSync, useT } from "./i18n";
 import { ALL_LANGS } from "./i18n/lang";
 import { invoke, listen } from "./ipc";
 import { CctvZoom } from "./cctv/CctvZoom";

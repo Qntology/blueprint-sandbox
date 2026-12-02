@@ -6,9 +6,13 @@
 
 use anyhow::Result;
 
-use crate::decision::{DecisionModel, DecisionTask};
+use crate::ai::fisher_stem::{sha256_hex_bytes, sha256_hex_f32, waveform_to_log_spec};
+use crate::ai::zoro::vision::MAX_PIXELS;
+use crate::decision::{DecisionModel, DecisionTask, MultimodalEvidence, ScoredDecision};
 
-pub use zorogravity_ai::pointer::{Backbone, PointerHidden, PointerModel, PointerPrompt};
+pub use zorogravity_ai::pointer::{
+    AudioSlotInput, Backbone, MultimodalInput, PointerHidden, PointerModel, PointerPrompt, VisionSlotInput,
+};
 
 /// 시스템 지시문. 형식이 바뀌면 점수의 의미가 달라지므로 이곳 한 군데에만 둡니다.
 pub const SYSTEM_PROMPT: &str = "발전소 계통 이상 진단 보조입니다. 사실을 보고 zoro_jev_head_options 중 하나를 고르세요.";
@@ -25,6 +29,112 @@ impl DecisionModel for PointerModel {
         let facts: Vec<(&str, &str)> = task.facts.iter().map(|f| (f.key.as_str(), f.value.as_str())).collect();
         let codes: Vec<&str> = task.options.iter().map(|o| o.code()).collect();
         self.probabilities_raw(SYSTEM_PROMPT, &task.title, &facts, &codes)
+    }
+
+    fn probabilities_multimodal(
+        &self,
+        task: &DecisionTask,
+        evidence: Option<&MultimodalEvidence>,
+    ) -> Result<ScoredDecision> {
+        let Some(ev) = evidence.filter(|e| e.has_signal_or_vision()) else {
+            let probs = self.probabilities(task)?;
+            return Ok(ScoredDecision {
+                probs,
+                multimodal_used: false,
+                audio_summary: evidence.and_then(|e| e.audio_summary.clone()),
+                anomaly_score: evidence.and_then(|e| e.anomaly_score),
+                spectral_residual: evidence.and_then(|e| e.spectral_residual),
+                audio_sha256: evidence.and_then(|e| e.audio_sha256.clone()),
+                vision_sha256: evidence.and_then(|e| e.vision_sha256.clone()),
+            });
+        };
+
+        let mut audio_summary = ev.audio_summary.clone();
+        let mut audio_sha256 = ev.audio_sha256.clone();
+        let audio = ev.audio_samples.as_deref().filter(|s| !s.is_empty()).map(|samples| {
+            let sample_rate = ev.audio_sample_rate.max(16_000);
+            if audio_summary.is_none() {
+                if let Ok(spec) = waveform_to_log_spec(samples, sample_rate) {
+                    audio_summary = Some(spec.summary);
+                }
+            }
+            if audio_sha256.is_none() {
+                audio_sha256 = Some(sha256_hex_f32(samples));
+            }
+            AudioSlotInput {
+                samples: samples.to_vec(),
+                sample_rate,
+                band_range: ev.band_range,
+                reference_samples: ev.reference_audio.clone().filter(|r| !r.is_empty()),
+            }
+        });
+
+        let mut vision_sha256 = ev.vision_sha256.clone();
+        let vision = match (ev.image_rgb.as_deref(), ev.image_size) {
+            (Some(rgb), Some((w, h))) if !rgb.is_empty() && w > 0 && h > 0 => {
+                image::RgbImage::from_raw(w, h, rgb.to_vec()).map(|img| {
+                    if vision_sha256.is_none() {
+                        vision_sha256 = Some(sha256_hex_bytes(rgb));
+                    }
+                    VisionSlotInput { image: img, max_pixels: MAX_PIXELS }
+                })
+            }
+            _ => None,
+        };
+
+        let mm = MultimodalInput { vision, audio };
+        if mm.is_empty() {
+            let probs = self.probabilities(task)?;
+            return Ok(ScoredDecision {
+                probs,
+                multimodal_used: false,
+                audio_summary,
+                anomaly_score: ev.anomaly_score,
+                spectral_residual: ev.spectral_residual,
+                audio_sha256,
+                vision_sha256,
+            });
+        }
+
+        let facts: Vec<(&str, &str)> = task.facts.iter().map(|f| (f.key.as_str(), f.value.as_str())).collect();
+        let codes: Vec<&str> = task.options.iter().map(|o| o.code()).collect();
+        match zorogravity_ai::pointer::PointerModel::probabilities_multimodal(
+            self,
+            SYSTEM_PROMPT,
+            &task.title,
+            &facts,
+            &codes,
+            &mm,
+        ) {
+            Ok((probs, used))
+                if probs.len() == task.options.len()
+                    && probs.iter().all(|p| p.is_finite() && *p >= 0.0)
+                    && probs.iter().sum::<f32>() > 0.0 =>
+            {
+                Ok(ScoredDecision {
+                    probs,
+                    multimodal_used: used,
+                    audio_summary,
+                    anomaly_score: ev.anomaly_score,
+                    spectral_residual: ev.spectral_residual,
+                    audio_sha256,
+                    vision_sha256,
+                })
+            }
+            Ok(_) | Err(_) => {
+                // 워치독/브리지 미탑재/비정상 출력 시 텍스트 전용 경로로 안전하게 폴백합니다.
+                let probs = self.probabilities(task)?;
+                Ok(ScoredDecision {
+                    probs,
+                    multimodal_used: false,
+                    audio_summary,
+                    anomaly_score: ev.anomaly_score,
+                    spectral_residual: ev.spectral_residual,
+                    audio_sha256,
+                    vision_sha256,
+                })
+            }
+        }
     }
 }
 

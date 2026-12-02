@@ -110,6 +110,9 @@ const ZORO_EXTRAS: &[&str] = &[
     "bf16/preprocessor_config.json",
     "bf16/temperature.json",
     "bf16/chat_template.jinja",
+    "fisher_stem.safetensors",
+    "zoro_av_bridge.safetensors",
+    "jev_av_head.safetensors",
 ];
 
 pub const CATALOG: [ModelEntry; 5] = [

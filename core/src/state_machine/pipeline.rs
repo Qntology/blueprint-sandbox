@@ -23,7 +23,7 @@ use super::gate4_5_finalize::{check_field_text, field_notice, retention_until, A
 use super::staged::{self, Commit};
 use crate::audit::{Actor, AuditCategory, AuditEvent};
 use crate::case::{FieldReport, Incident};
-use crate::decision::{DecisionModel, Fact};
+use crate::decision::{DecisionModel, Fact, MultimodalEvidence};
 use crate::domain::Terms;
 use crate::drafting::{AopDraft, TextWriter};
 use crate::interlock::{self, Evidence, InterlockError};
@@ -114,6 +114,7 @@ pub struct MitigationJob {
     /// 심사 제목 (도메인 용어)
     pub title: String,
     pub facts: Vec<Fact>,
+    pub evidence: Option<MultimodalEvidence>,
     pub model: Option<Arc<dyn DecisionModel>>,
     action: Action,
     gates: Vec<(String, bool)>,
@@ -353,7 +354,16 @@ impl Engine {
     pub fn mitigation_job(&self, db: &Lattice, incident_id: &str) -> Result<Option<MitigationJob>> {
         let Some(s) = self.store.active(incident_id) else { bail!("진행 중인 사건이 아닙니다: {incident_id}") };
         let Some((action, gates, facts)) = mitigation::plan(db, &s.analysis) else { return Ok(None) };
-        Ok(Some(MitigationJob { id: incident_id.to_string(), title: mitigation::review_title(db), facts, model: self.model.clone(), action, gates, rev: s.rev }))
+        Ok(Some(MitigationJob {
+            id: incident_id.to_string(),
+            title: mitigation::review_title(db),
+            facts,
+            evidence: s.incident.multimodal_evidence().cloned(),
+            model: self.model.clone(),
+            action,
+            gates,
+            rev: s.rev,
+        }))
     }
 
     /// 네 기준 판단을 받아 정책을 적용하고 기록합니다 (반영 걸음). 그사이 세션이 바뀌었으면 `Stale` 입니다.

@@ -140,6 +140,7 @@ impl Scenario {
             reports: Vec::new(),
             received_at: self.time(self.now_s),
             scenario: Some(self.id.clone()),
+            multimodal: None,
         }
     }
 

@@ -2,9 +2,9 @@
 //! 여기서는 발전소 · AIDC 도메인 어휘(`init`) · 문서 판독(`document`) · 포인터 판단(`pointer`) · 임베딩 검색(`embed`) · 런타임(`runtime`)만 연결합니다.
 
 pub use zorogravity_ai::{
-    accel, attention, cpu_kernels, env, fused_attention, gguf_model, gocr, head, jev_head, kquant, kv_turbo, ocr,
-    original, prepare, pyramid, residency, resolve_ocr_dir, siglip2, speculative, tokenizer, trace, trim, verify,
-    vision_prune, weights, writer, zoro,
+    accel, attention, av_bridge, cpu_kernels, env, fisher_stem, fused_attention, gguf_model, gocr, head, jev_head,
+    kquant, kv_turbo, ocr, original, prepare, pyramid, residency, resolve_ocr_dir, siglip2, speculative, tokenizer,
+    trace, trim, verify, vision_prune, weights, writer, zoro,
 };
 
 pub mod document;

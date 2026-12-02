@@ -995,3 +995,34 @@ Zoro-1 은 q8 그대로라 만들 것이 없습니다. 그 뒤 초안 전체 어
 | "한자는 코퍼스 + 상위 N" | 한자를 쓰는 언어(ja · zh)에서는 틀림 (Zoro-1 일본어 한자가 간체로 · 중국어 글자 빠짐, 58 → 54). 한국어 문서의 섞인 한자에만 씀 |
 | "compact (gocr 16,384 · Zoro-1 49,152)" | 선택 규칙이 영어 낱말을 남은 예산에만 넣어(영어 전부 디코딩 위반) 라틴 언어 낱말이 잘림, 조각 32 · 25/72, 초안 14 개 바뀜 → 규칙 삭제 |
 | "ml_ocr_eval ≥ 59/72 · 58/72, chain_measure 같음" | 문서 언어 자동 59 · 58, CER 같음, 시나리오 · 도면 · 스캔 · A0 · 델타 모두 같음 |
+
+---
+
+## 17. 오디오·비전 멀티모달 증류 · Ternary Bonsai (`Q2_0_G128`) 검증 (2026-12-02, ROCm · Vulkan · RX 6600)
+
+`zoro-gravity`(`zorogravity-ai`) 공용 크레이트와 `blueprint-core` 사이드카 연결로 다음 두 확장을 추가·검증했습니다.
+
+### 17.1 오디오·비전 0-Generation 포인터 증류 (`zoro-1-av-distill`)
+- `fisher_stem.safetensors` (`21,764,224 B`), `zoro_av_bridge.safetensors` (`13,073,740 B`), `jev_av_head.safetensors` (`5,245,300 B`):
+  - Round 1 Clean (`n=84`): `acc = 1.0000`, `rev_agree = 0.9881`, `ece = 0.0011`, `auroc = 0.9554`, `residual_gap = +0.3537`.
+  - Round 2 Stress (`n=112`): `acc = 0.9911`, `rev_agree = 0.9821`, `ece = 0.0084`, `P1-CF = 0.9286`, `BOUNDARY-P4-CF = 1.0000`, `auroc = 0.9299`.
+  - GPU E2E: ROCm `16/16 used_mm=true` (평균 `2270.51 ms`), Vulkan `8/8 used_mm=true` (평균 `6422.11 ms`).
+  - ROCm 반사실 E2E (`real_zoro_rocm_multimodal_counterfactual_e2e`): **`zoro-bonsai-hybrid` 적재 상태에서 `P2-CF`, `D2-CF`, `P1-CF` 3쌍 모두 통과**.
+
+### 17.2 Ternary Bonsai (`Q2_0_G128` + `BF16` 구제·하이웨이 사이드카) 실측
+- **엄격 선택 기준 유지 (Rule 8)**: 무손실 `"pyramid"`(`zoro-safe` / `vision-q8+head`)를 기본으로 보존하고, 실험·경량 Bonsai 아티팩트를 `active.json["bonsai"]`로 병행 배포합니다.
+- **`Zoro-1` (`zoro-bonsai-hybrid`, `3.73 GB` GGUF + `194.48 MiB` sidecar)**:
+  - `zoro-bonsai` (`2.17 GB`, writer `NLL 0.85816`, `517/2798` 플립) 및 `zoro-bonsai-safe` (`2.83 GB`, writer `NLL 0.52494`, `330/2798` 플립)는 생성 게이트를 못 넘어 탈락.
+  - `zoro-bonsai-hybrid` (중간 DeltaNet `ffn_gate/up` 30텐서 `r=16` + 7하이웨이): Stage 0 `0.4392 -> 0.3955`, Stage 1 `0.3139 -> 0.2316`, Stage 2 7층 모두 개선, Stage 3 QAD 후 `jev_head.safetensors`가 `Q8_0` (`46/46`, `max_dp 0.00294`)과 `Bonsai` (`46/46`, `max_dp 0.00206`) 양쪽 동시 만족.
+  - `quant_screen`: Gate 3 `46/46` (`max_dp 0.0050`, `mean_dp 0.00092`), 디코드 **`33.1 ms/tok` (Q8 `115.4 ms/tok` 대비 3.5배)**, `speculative_eval 13/13` (100% 일치, `33.0 ms/tok`, `1.59 tok/pass`, 수락 `67.0%`), writer `NLL 0.37613` (`207/2798` 플립, `> 0.36`이라 무손실 `zoro-safe`를 기본 `"pyramid"`로 유지).
+- **`Zoro` base (`Qntology/zoro-gguf`, `zoro-bonsai-hybrid`, `4.41 GB` GGUF + `194.48 MiB` sidecar)**:
+  - `output.weight` 동시 포함 `zoro` GGUF에서 어휘 축소 시 `Group::Head`가 비던 결함을 `zoro-runtime/src/residency.rs`에서 수정 (`zoro_with_output_weight_serves_head_view` 통과).
+  - Stage 0 `0.4323 -> 0.4210`, Stage 1 `0.3254 -> 0.2298`, Stage 2 `blk.31 top32_kl 0.06316 -> 0.04461`; ROCm `qmatmul_check` `5.8e-4..7.5e-4`; `zoro-verify NLL 3.18110` (`ΔNLL +0.17424` vs Q8 `3.00687`), `q8_top1 322/421 (76.48%)`, `32.1 ms/tok`.
+- **`GravityOCR-KO` (`models/gocr`, `bonsai-text+head`)**:
+  - 비전 삼진 `bonsai+head`는 `SigLiT smooth3x3 AUC`가 `0.985~0.996 → 0.404~0.841`로 하락해 기각하고, 비전 `Q8_0`을 보존하는 `bonsai-text+head` (`381.05 MiB` GGUF + `441.33 MiB` mmproj + `82.15 MiB` sidecar)로 전환.
+  - `SigLiT AUC` 완전 무손실 (`0.985 / 0.993 / 0.996 / 0.996 / 0.989`), `quant_screen` 218크롭 `NLL 0.07092` (`564/26790` 플립, `70/218` 일치, `17.86 ms/tok` vs Q8 `192/218`), `read_page` `biz_report_0.jpg` `7/10`. 무손실 `vision-q8+head`를 기본 `"pyramid"`로 유지 (`bonsai_pass: false`).
+- **`GravityOCR` (`models/GravityOCR`, `bonsai-text+head`, 13개 언어 균형 증류)**:
+  - 104 균형 크롭 증류 후 `SigLiT AUC` 동일 (`0.987~0.996`), `blk.15 top32_kl 0.05756 -> 0.00571`.
+  - `ml_ocr_eval` (12개 언어 홀드아웃 72크롭, ROCm): 전체 CER **`0.0703` (`277/3940`, `45/72` 완전 일치)** vs Q8 `0.0957` (`377/3940`, `42/72`), 12개 중 11개 언어(`fr 0.000`, `de 0.003`, `ja 0.038`, `zh 0.075`, `ar 0.519` 등) CER 개선.
+- **ROCm & Vulkan `residency_check` / `qmatmul_check` 스모크**:
+  - `zoro-runtime` `111 passed`, ROCm `residency_check` (Pyramid `3413 MB`, Bonsai `3108 MB`, `gocr 675 -> 463 MB`, 해제 누수 `-0 MB`), Vulkan `qmatmul_check` (`BonsaiQ2 0.0e0 ≤ 1e-2`) 및 Vulkan `residency_check` (`-0 MB` 누수) 통과.

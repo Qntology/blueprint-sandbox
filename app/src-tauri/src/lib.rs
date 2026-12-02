@@ -27,6 +27,8 @@ use blueprint_core::extract::{code_field, extract, DocKind, Extracted, PageText}
 use blueprint_core::interlock::Evidence;
 use blueprint_core::issues;
 use blueprint_core::search::{search_with, SearchModels};
+use blueprint_core::ai::av_bridge::AvBridge;
+use blueprint_core::ai::fisher_stem::FisherStem;
 use blueprint_core::audit::AuditCategory;
 use blueprint_core::tiling;
 use blueprint_core::field::{self, FieldError, FieldForm, FieldState};
@@ -231,6 +233,9 @@ struct Desk {
     /// GPU 를 쓰는 일은 한 번에 하나입니다.
     gpu: Mutex<()>,
     reader: Mutex<Option<Arc<DocumentReader>>>,
+    /// CPU 상주 신호 인코더 · 브리지 (실시간 100ms/1s 물리 루프 및 현장 음향 진단)
+    fisher: Mutex<Option<Arc<FisherStem>>>,
+    av_bridge: Mutex<Option<Arc<AvBridge>>>,
     /// 마스터 도면 5장의 특징 격자 · 잉크 (SDS 델타 패치: Red-line 은 바뀐 조각만 읽습니다)
     masters: Mutex<Option<Arc<MasterSet>>>,
     status: Mutex<String>,
@@ -1608,6 +1613,12 @@ struct FieldInput {
     excuse: Option<String>,
     excuse_text: Option<String>,
     edited: Vec<String>,
+    #[serde(default)]
+    audio_samples: Option<Vec<f32>>,
+    #[serde(default)]
+    audio_sample_rate: Option<u32>,
+    #[serde(default)]
+    audio_regime: Option<String>,
 }
 
 /// 현장 단말이 받는 답. 내부 정보를 넣지 않습니다.
@@ -1622,6 +1633,34 @@ struct FieldReply {
 
 fn number(s: Option<&str>) -> Option<f64> {
     s.map(|x| x.replace(',', "")).and_then(|x| x.trim().parse().ok())
+}
+
+fn build_field_multimodal(desk: &Desk, input: &FieldInput) -> Option<blueprint_core::decision::MultimodalEvidence> {
+    use blueprint_core::physics::{self, AcousticRegime};
+    let sr = input.audio_sample_rate.unwrap_or(96_000).max(16_000);
+    let samples = if let Some(raw) = input.audio_samples.as_ref().filter(|s| !s.is_empty()) {
+        raw.clone()
+    } else if let Some(regime) = input.audio_regime.as_deref().and_then(AcousticRegime::parse) {
+        physics::synthesize_signal(regime, sr, 500, 2026_1201)
+    } else {
+        return None;
+    };
+    let reference = physics::synthesize_signal(AcousticRegime::Normal, sr, 500, 0x517c_c1b7_2722_0a95);
+    let mut ev = physics::build_multimodal_evidence(samples.clone(), sr, Some(reference.clone()), None);
+    let fisher = lock(&desk.fisher).clone();
+    let bridge = lock(&desk.av_bridge).clone();
+    if let (Some(stem), Some(br)) = (fisher.as_deref(), bridge.as_deref()) {
+        if let (Ok(cur), Ok(ref_out)) = (
+            stem.encode_waveform(&samples, sr, None),
+            stem.encode_waveform(&reference, sr, None),
+        ) {
+            if let Ok(out) = br.encode_pair(&ref_out.band_features, &cur.band_features) {
+                ev.anomaly_score = Some(out.anomaly_score);
+                ev.spectral_residual = Some(out.spectral_residual);
+            }
+        }
+    }
+    Some(ev)
 }
 
 /// 현장 보고를 전송합니다 (현장 단말 전용).
@@ -1649,7 +1688,7 @@ fn submit_field_report(window: Window, app: AppHandle, desk: State<'_, Desk>, in
     let signature = if input.paper_signed && main.is_some_and(|x| x.signed) {
         Some(Signature::on_paper())
     } else {
-        input.signature.map(|s| Signature { stroke_count: s.stroke_count, bbox_area_ratio: s.bbox_area_ratio, single_line: s.single_line })
+        input.signature.as_ref().map(|s| Signature { stroke_count: s.stroke_count, bbox_area_ratio: s.bbox_area_ratio, single_line: s.single_line })
     };
     let form = FieldForm {
         kind: Some(kind),
@@ -1673,6 +1712,7 @@ fn submit_field_report(window: Window, app: AppHandle, desk: State<'_, Desk>, in
         timings: *lock(&desk.field_timings),
         content_hash: None,
         edited: input.edited.clone(),
+        multimodal: build_field_multimodal(&desk, &input),
     };
     // 자유 서술 소명은 Zoro-1 이 표준 소명으로 바꿉니다. 바꾸지 못하면 그대로 교대감독에게 갑니다.
     let mut form = form;
@@ -1791,6 +1831,8 @@ fn load_models(app: AppHandle) {
                 engine.writer = Some(Arc::new(rt.writer));
             }
             *lock(&desk.reader) = Some(rt.reader.clone());
+            *lock(&desk.fisher) = rt.fisher.clone();
+            *lock(&desk.av_bridge) = rt.av_bridge.clone();
             // GravityOCR-KO 의 양자화 (`q8` 또는 원본 BF16 에서 처음 열 때 만든 `pyramid:<배분>`)도 함께 보입니다.
             *lock(&desk.status) = format!("Zoro-1 · {} (SharedResidency) · GravityOCR-KO {}", rt.backend, rt.reader.gocr().quant());
             *lock(&desk.device) = Some(rt.device);
@@ -1826,6 +1868,8 @@ pub fn run() {
         domain: Mutex::new(start_mode),
         gpu: Mutex::new(()),
         reader: Mutex::new(None),
+        fisher: Mutex::new(None),
+        av_bridge: Mutex::new(None),
         masters: Mutex::new(None),
         status: Mutex::new("모델 여는 중".to_string()),
         loaded: Mutex::new(false),

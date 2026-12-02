@@ -22,7 +22,7 @@ tokenizers = { version = "0.23.2", default-features = false, features = ["onig"]
 whatlang = "0.18"
 zeroize = "1"
 # 공용 모델 · 런타임 · OCR 라이브러리 (`Qntology/zoro-gravity`)
-zorogravity-ai = { git = "https://github.com/Qntology/zoro-gravity", rev = "9b100807f090438a6c5300367d2a397351905cce", default-features = false }
+zorogravity-ai = { git = "https://github.com/Qntology/zoro-gravity", rev = "0a92456ca55d518ca45866b606859f3409a57e2f", default-features = false }
 # 모델 폴더(AppData) 위치만 씁니다. 다운로드와 가져오기는 앱이 합니다.
 blueprint-models = { path = "../tools/model-settings", default-features = false }
 # 검색 질의의 Stanza 품사 · 원형 (stanza-onnx-export 의 ONNX). 순수 Rust 실행기라 런타임 DLL 이 없습니다.

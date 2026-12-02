@@ -6,7 +6,9 @@ use anyhow::Result;
 use candle_core::Device;
 
 use super::accel;
+use super::av_bridge::AvBridge;
 use super::document::{DocumentReader, VlmFallback};
+use super::fisher_stem::FisherStem;
 use super::model_store::{model_dir, models_dir};
 use super::pointer::PointerModel;
 use super::prepare;
@@ -21,6 +23,8 @@ pub struct Runtime {
     pub model: PointerModel,
     pub writer: SharedBackbone,
     pub reader: Arc<DocumentReader>,
+    pub fisher: Option<Arc<FisherStem>>,
+    pub av_bridge: Option<Arc<AvBridge>>,
 }
 
 /// 장치를 고르고 모델을 엽니다. 가중치는 쓸 때 단계별로 올라옵니다.
@@ -37,9 +41,11 @@ pub fn open() -> Result<Runtime> {
     // 공존(`BLUEPRINT_COEXIST=siglip2`)은 켰을 때만입니다. 기본은 한 번에 한 모델입니다.
     let residency = Residency::shared_with(device.clone(), Budget::auto(&device), Coexist::from_env());
     let (model, writer) = open_engine_models(&model_dir("zoro"), residency.clone())?;
+    let fisher = writer.0.fisher_stem().cloned();
+    let av_bridge = writer.0.av_bridge().cloned();
     // 다국어 · 저신뢰 조각은 같은 Zoro-1 의 비전으로 다시 읽을 수 있습니다 (`BLUEPRINT_VLM`, 기본 꺼짐).
     let reader = Arc::new(DocumentReader::open(&models_dir(), residency)?.with_vlm(Arc::clone(&writer.0), VlmFallback::from_env()));
-    Ok(Runtime { backend, device, model, writer, reader })
+    Ok(Runtime { backend, device, model, writer, reader, fisher, av_bridge })
 }
 
 /// 출력 투영 잘라 두기(`trim`)의 발전소 · AI 데이터센터 도메인 말뭉치.

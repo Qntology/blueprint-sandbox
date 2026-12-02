@@ -7,8 +7,9 @@
 
 use std::time::Duration;
 
+use blueprint_core::ai::fisher_stem::{sha256_hex_f32, waveform_to_log_spec};
 use blueprint_core::mitigation::{Action, Mitigation};
-use blueprint_core::physics::{self, Command, Fault, OpenCall, PlantSim, Tracker, TICK_MS};
+use blueprint_core::physics::{self, AcousticRegime, AcousticTelemetry, Command, Fault, OpenCall, PlantSim, Tracker, TICK_MS};
 use blueprint_core::state_machine::staged;
 use blueprint_core::tsdb::LiveRing;
 use chrono::Utc;
@@ -35,6 +36,8 @@ pub struct PhysicsState {
     mitigation: Option<Mitigation>,
     /// 완화 조치를 낸 시각 (시뮬레이터 시계)
     proposed_ms: Option<i64>,
+    /// CPU 상주 FISHER + AvBridge 가 산출한 최신 실시간 음향 텔레메트리
+    acoustic: Option<AcousticTelemetry>,
     note: Option<String>,
     /// 스레드 세대 (다시 시작하면 이전 스레드가 끝납니다)
     generation: u64,
@@ -61,13 +64,75 @@ fn apply(ph: &mut PhysicsState, action: &Action, by: &str) {
     }
 }
 
+fn compute_acoustic_telemetry(
+    desk: &Desk,
+    regime: AcousticRegime,
+    samples: &[f32],
+    reference: &[f32],
+    sr: u32,
+) -> Option<AcousticTelemetry> {
+    let summary = waveform_to_log_spec(samples, sr).ok()?.summary;
+    let audio_sha256 = sha256_hex_f32(samples);
+    let fisher = lock(&desk.fisher).clone();
+    let bridge = lock(&desk.av_bridge).clone();
+    let (anomaly_score, spectral_residual) = match (fisher.as_deref(), bridge.as_deref()) {
+        (Some(stem), Some(br)) => match (
+            stem.encode_waveform(samples, sr, None),
+            stem.encode_waveform(reference, sr, None),
+        ) {
+            (Ok(cur), Ok(ref_out)) => match br.encode_pair(&ref_out.band_features, &cur.band_features) {
+                Ok(out) => (Some(out.anomaly_score), Some(out.spectral_residual)),
+                Err(_) => (None, None),
+            },
+            (Ok(cur), Err(_)) => match br.encode_bands(&cur.band_features, 0) {
+                Ok(out) => (Some(out.anomaly_score), Some(out.spectral_residual)),
+                Err(_) => (None, None),
+            },
+            _ => (None, None),
+        },
+        _ => (None, None),
+    };
+    Some(AcousticTelemetry {
+        regime: regime.code().to_string(),
+        summary,
+        anomaly_score,
+        spectral_residual,
+        audio_sha256,
+    })
+}
+
 fn analyze_call(app: AppHandle, call: OpenCall) {
     std::thread::spawn(move || {
         let desk = app.state::<Desk>();
         let db = desk.db();
+        let (ring_snapshot, mm_raw) = {
+            let ph = lock(&desk.physics);
+            let mm = ph.sim.as_ref().map(|sim| {
+                let mut ev = sim.sample_multimodal(96_000, 500);
+                if let Some(a) = ph.acoustic.as_ref() {
+                    ev.anomaly_score = a.anomaly_score;
+                    ev.spectral_residual = a.spectral_residual;
+                }
+                (sim.acoustic_regime(), ev)
+            });
+            (ph.ring.snapshot(), mm)
+        };
+        let mm = mm_raw.map(|(regime, mut ev)| {
+            if ev.anomaly_score.is_none() {
+                if let (Some(samples), Some(reference)) = (ev.audio_samples.as_deref(), ev.reference_audio.as_deref()) {
+                    if let Some(a) = compute_acoustic_telemetry(&desk, regime, samples, reference, ev.audio_sample_rate.max(16_000)) {
+                        ev.anomaly_score = a.anomaly_score;
+                        ev.spectral_residual = a.spectral_residual;
+                    }
+                }
+            }
+            ev
+        });
         let incident = {
             let ph = lock(&desk.physics);
-            physics::incident_from(&db, &call, &ph.ring, "")
+            let mut inc = physics::incident_from_with_evidence(&db, &call, &ph.ring, "", mm);
+            inc.telemetry = ring_snapshot;
+            inc
         };
         // 1) 글쓰기 없이 분석하고 완화 조치를 먼저 냅니다 (판단 질문만, 수 초). 2) 그다음 AOP 초안을 모델로 다시 씁니다.
         // 엔진 잠금은 준비 · 반영 때만 쥡니다. 모델이 도는 동안에도 콘솔의 조회 · 결정 · 인터록 계측 확인이 멈추지 않습니다.
@@ -123,6 +188,7 @@ fn run_loop(app: AppHandle, generation: u64) {
             let db = desk.db();
             let mut call = None;
             let mut refresh = None;
+            let mut acoustic_sample = None;
             {
                 let mut ph = lock(&desk.physics);
                 if !ph.running || ph.generation != generation {
@@ -132,12 +198,14 @@ fn run_loop(app: AppHandle, generation: u64) {
                 let t = sim.now_ms() + TICK_MS;
                 let readings = sim.tick();
                 let sh = sim.true_value(&sim.config().tag_hot).unwrap_or(0.0);
+                let regime = sim.acoustic_regime();
                 for (tag, v) in readings {
                     ph.ring.push(&tag, t, v);
                 }
                 ph.peak_sh = ph.peak_sh.max(sh);
                 k += 1;
                 if k % 10 == 0 {
+                    acoustic_sample = Some((regime, t));
                     let PhysicsState { tracker, ring, busy, incident, call: opened, .. } = &mut *ph;
                     if !*busy {
                         call = tracker.observe(&db, ring);
@@ -153,6 +221,19 @@ fn run_loop(app: AppHandle, generation: u64) {
                     if let Some(id) = incident.clone() {
                         let now = t - t.rem_euclid(1000);
                         refresh = Some((id, ring.snapshot(), now));
+                    }
+                }
+            }
+            // CPU 상주 FISHER + AvBridge 계측은 어떤 잠금도 쥐지 않고 백그라운드에서 계산합니다.
+            if let Some((regime, now_ms)) = acoustic_sample {
+                let sr = 96_000;
+                let seed = (now_ms as u64).wrapping_mul(6364136223846793005) ^ 0x9E37_79B9_7F4A_7C15;
+                let samples = physics::synthesize_signal(regime, sr, 250, seed);
+                let reference = physics::synthesize_signal(AcousticRegime::Normal, sr, 250, 0x517c_c1b7_2722_0a95);
+                if let Some(tel) = compute_acoustic_telemetry(&desk, regime, &samples, &reference, sr) {
+                    let mut ph = lock(&desk.physics);
+                    if ph.running && ph.generation == generation {
+                        ph.acoustic = Some(tel);
                     }
                 }
             }
@@ -287,6 +368,7 @@ pub struct PhysicsDto {
     /// 완화 조치를 낸 시각 (시작 뒤 초)
     proposed_t: Option<f64>,
     peak_sh: f64,
+    acoustic: Option<AcousticTelemetry>,
     note: Option<String>,
 }
 
@@ -341,6 +423,7 @@ pub fn physics_status(window: Window, desk: State<'_, Desk>) -> Result<PhysicsDt
         mitigation: ph.mitigation.as_ref().map(|m| json!(m)),
         proposed_t: ph.proposed_ms.map(|t| (t - ph.started_ms) as f64 / 1000.0),
         peak_sh: ph.peak_sh,
+        acoustic: ph.acoustic.clone(),
         note: ph.note.clone(),
     })
 }
