@@ -1026,3 +1026,19 @@ Zoro-1 은 q8 그대로라 만들 것이 없습니다. 그 뒤 초안 전체 어
   - `ml_ocr_eval` (12개 언어 홀드아웃 72크롭, ROCm): 전체 CER **`0.0703` (`277/3940`, `45/72` 완전 일치)** vs Q8 `0.0957` (`377/3940`, `42/72`), 12개 중 11개 언어(`fr 0.000`, `de 0.003`, `ja 0.038`, `zh 0.075`, `ar 0.519` 등) CER 개선.
 - **ROCm & Vulkan `residency_check` / `qmatmul_check` 스모크**:
   - `zoro-runtime` `111 passed`, ROCm `residency_check` (Pyramid `3413 MB`, Bonsai `3108 MB`, `gocr 675 -> 463 MB`, 해제 누수 `-0 MB`), Vulkan `qmatmul_check` (`BonsaiQ2 0.0e0 ≤ 1e-2`) 및 Vulkan `residency_check` (`-0 MB` 누수) 통과.
+
+---
+
+## 18. candle-rocm-vulkan CUDA 2-패스 layer_norm · NVIDIA nvfp8/nvfp4 동기화 (2026-12-02)
+
+- **의존성 핀 동기화**:
+  - `candle-core` · `candle-nn` (`Qntology/candle-rocm-vulkan`): **`f4958dfc2714b3a9d25cb503c868e115bd747aad`** (PR #22/`#23`, 2-패스 CUDA `layernorm_2p` `5.2e-8 <= 1e-3` 및 `M > 8` `W8A16`/`W4A16` `BF16` `sm_80+` / `F16` `sm_75` Tensor Core cuBLAS GEMM 포함).
+  - `zorogravity-ai` (`Qntology/zoro-gravity`): **`b226f2006f94939f1880e26c0eec39ab497b8bed`** (PR #13).
+- **모드 및 사이드카 정책**:
+  - 기본 로더는 무손실 `pyramid`를 유지하고, `ZOROGRAVITY_NV_TIER=nvfp8|nvfp4` (`ada`/`hopper` → `nvfp8`, `blackwell` → `nvfp4`) 명시적 옵트인으로 NVIDIA 사이드카를 활성화합니다.
+  - `blueprint-models::import_dir`가 `active.json` 내 `pyramid`, `bonsai`, `nvidia.{nvfp8,nvfp4}`의 `file` · `mmproj` · `sidecar`(`sidecar_nvfp8` 포함)을 중복 없이 복사/하드링크하도록 확장했습니다.
+- **검증 결과 (`--locked`)**:
+  - `cargo test --locked -p blueprint-models -- --test-threads=1`: **`22 passed; 0 failed`** (`import_dir_copies_pyramid_bonsai_and_nvidia_sidecars` 포함).
+  - `cargo test --locked -p blueprint-core --no-default-features`: `lib` **`182 passed; 0 failed; 9 ignored`**, `aidc_scenarios` `8 passed`, `engine_lock` `4 passed`, `multimodal_counterfactual` `5 passed; 1 ignored`, `plant_scenarios` `14 passed`, `single_backbone` `2 passed`.
+  - `cargo check --locked -p blueprint-core --no-default-features --features vulkan`: PASS.
+
