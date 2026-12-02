@@ -1042,3 +1042,18 @@ Zoro-1 은 q8 그대로라 만들 것이 없습니다. 그 뒤 초안 전체 어
   - `cargo test --locked -p blueprint-core --no-default-features`: `lib` **`182 passed; 0 failed; 9 ignored`**, `aidc_scenarios` `8 passed`, `engine_lock` `4 passed`, `multimodal_counterfactual` `5 passed; 1 ignored`, `plant_scenarios` `14 passed`, `single_backbone` `2 passed`.
   - `cargo check --locked -p blueprint-core --no-default-features --features vulkan`: PASS.
 
+---
+
+## 19. 양자화 커널 · `vis_ops` 비전 융합 · GPTQ 전면 성능/정밀도 개선 동기화 (2026-12-02)
+
+- **의존성 핀 동기화**:
+  - `candle-core` · `candle-nn` (`Qntology/candle-rocm-vulkan`): **`15275278fb45b73f38e32f9ea6c300cc45d64295`** (PR `#24`, `#25`: `__constant__` LUT 직렬화를 제거한 분기 없는 ALU `E4M3`/`E2M1` 디코더, 워프 셔플 `FWHT128`, 병합 `BONSAI_Q2_DEQUANT`, `M <= 8` 융합 SwiGLU, `TILE16_MAX_ROWS = 16` + `M > 16` `BF16` Tensor Core cuBLAS GEMM, Block-Hessian Cholesky GPTQ 인코더).
+  - `zorogravity-ai` (`Qntology/zoro-gravity`): **`37c4a2db154bb98ee4ac0437d91dc29bf9b85acc`** (PR `#14`: GPU `SiglitHead::project_grids_gpu`, `CogViT` · `SigLIP2/SigViT` · `Zoro 24L ViT` `vis_ops` 융합 및 `vis_ops_trusted` 자가검증, `BonsaiWeight` 구제·하이웨이 `DType::F32` 캐싱, Out-of-Sample `imatrix` + `BlockHessian` GPTQ 파이프라인).
+- **`blueprint-sandbox` 자동 상속**:
+  - `DocumentReader::embed_images`가 `self.gocr.encode_vision_grids(...)`를 그대로 호출하므로 GPU `GLM-SigLiT` (`project_grids_gpu`) 및 `CogViT` / `Zoro ViT` `vis_ops` 가속을 코드 변경 없이 즉시 상속합니다.
+- **검증 결과 (`--locked`)**:
+  - `cargo test --locked -p blueprint-models -- --test-threads=1`: **`22 passed; 0 failed`**.
+  - `cargo test --locked -p blueprint-core --no-default-features -- --test-threads=1`: `lib` **`182 passed; 0 failed; 9 ignored`**, `aidc_scenarios` `8 passed`, `engine_lock` `4 passed`, `multimodal_counterfactual` `5 passed; 1 ignored`, `plant_scenarios` `14 passed`, `single_backbone` `2 passed`.
+  - `cargo check --locked -p blueprint-core --no-default-features --features vulkan`: PASS.
+
+
