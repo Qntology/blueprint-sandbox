@@ -113,6 +113,7 @@ const ZORO_EXTRAS: &[&str] = &[
     "fisher_stem.safetensors",
     "zoro_av_bridge.safetensors",
     "jev_av_head.safetensors",
+    "zoro-ko-lora.safetensors",
 ];
 
 pub const CATALOG: [ModelEntry; 5] = [
