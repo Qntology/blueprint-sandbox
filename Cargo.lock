@@ -2036,7 +2036,7 @@ dependencies = [
 [[package]]
 name = "gravity-ocr"
 version = "0.1.0"
-source = "git+https://github.com/Qntology/zoro-gravity?rev=37c4a2db154bb98ee4ac0437d91dc29bf9b85acc#37c4a2db154bb98ee4ac0437d91dc29bf9b85acc"
+source = "git+https://github.com/Qntology/zoro-gravity?rev=842f1563bff15af4058bf98e9d58104c06f22fec#842f1563bff15af4058bf98e9d58104c06f22fec"
 dependencies = [
  "anyhow",
  "candle-core",
@@ -6692,7 +6692,7 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 [[package]]
 name = "zoro-cpu-kernels"
 version = "0.1.0"
-source = "git+https://github.com/Qntology/zoro-gravity?rev=37c4a2db154bb98ee4ac0437d91dc29bf9b85acc#37c4a2db154bb98ee4ac0437d91dc29bf9b85acc"
+source = "git+https://github.com/Qntology/zoro-gravity?rev=842f1563bff15af4058bf98e9d58104c06f22fec#842f1563bff15af4058bf98e9d58104c06f22fec"
 dependencies = [
  "rayon",
 ]
@@ -6700,7 +6700,7 @@ dependencies = [
 [[package]]
 name = "zoro-model"
 version = "0.1.0"
-source = "git+https://github.com/Qntology/zoro-gravity?rev=37c4a2db154bb98ee4ac0437d91dc29bf9b85acc#37c4a2db154bb98ee4ac0437d91dc29bf9b85acc"
+source = "git+https://github.com/Qntology/zoro-gravity?rev=842f1563bff15af4058bf98e9d58104c06f22fec#842f1563bff15af4058bf98e9d58104c06f22fec"
 dependencies = [
  "anyhow",
  "candle-core",
@@ -6718,7 +6718,7 @@ dependencies = [
 [[package]]
 name = "zoro-runtime"
 version = "0.1.0"
-source = "git+https://github.com/Qntology/zoro-gravity?rev=37c4a2db154bb98ee4ac0437d91dc29bf9b85acc#37c4a2db154bb98ee4ac0437d91dc29bf9b85acc"
+source = "git+https://github.com/Qntology/zoro-gravity?rev=842f1563bff15af4058bf98e9d58104c06f22fec#842f1563bff15af4058bf98e9d58104c06f22fec"
 dependencies = [
  "anyhow",
  "candle-core",
@@ -6740,7 +6740,7 @@ dependencies = [
 [[package]]
 name = "zorogravity-ai"
 version = "0.1.0"
-source = "git+https://github.com/Qntology/zoro-gravity?rev=37c4a2db154bb98ee4ac0437d91dc29bf9b85acc#37c4a2db154bb98ee4ac0437d91dc29bf9b85acc"
+source = "git+https://github.com/Qntology/zoro-gravity?rev=842f1563bff15af4058bf98e9d58104c06f22fec#842f1563bff15af4058bf98e9d58104c06f22fec"
 dependencies = [
  "gravity-ocr",
  "zoro-cpu-kernels",
